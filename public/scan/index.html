@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Alive — Scan</title>
+    <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        background: transparent;
+        color: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      a-scene {
+        background: transparent;
+      }
+
+      #close-btn {
+        position: fixed;
+        top: max(16px, env(safe-area-inset-top));
+        right: max(16px, env(safe-area-inset-right));
+        z-index: 60;
+        width: 40px;
+        height: 40px;
+        border-radius: 9999px;
+        background: rgba(9, 9, 11, 0.72);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #fff;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        line-height: 1;
+      }
+
+      #start-btn {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 24px;
+        border: 0;
+        background: radial-gradient(circle at center, #18181b 0%, #09090b 100%);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        cursor: pointer;
+        appearance: none;
+      }
+
+      #start-btn .start-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px 36px;
+        border-radius: 9999px;
+        background: #fff;
+        color: #09090b;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      #start-btn .start-sub {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.7);
+      }
+
+      #status-hint {
+        position: fixed;
+        left: 50%;
+        bottom: max(28px, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 20;
+        padding: 10px 18px;
+        border-radius: 9999px;
+        background: rgba(9, 9, 11, 0.72);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        white-space: nowrap;
+        pointer-events: none;
+        display: none;
+      }
+
+      .center-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        padding: 24px;
+        background: #09090b;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .overlay-card {
+        width: 100%;
+        max-width: 360px;
+        padding: 24px;
+        border-radius: 16px;
+        background: #18181b;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .overlay-card h1 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .overlay-card p {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: rgba(255, 255, 255, 0.78);
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 8px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+        margin-bottom: 10px;
+      }
+
+      .progress-fill {
+        width: 0%;
+        height: 100%;
+        border-radius: 9999px;
+        background: #fff;
+        transition: width 0.15s ease;
+      }
+
+      .progress-label {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.72);
+        margin: 0;
+      }
+
+      .primary-btn,
+      .primary-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 9999px;
+        background: #fff;
+        color: #09090b;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .secondary-link {
+        display: inline-block;
+        margin-top: 12px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.72);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <a id="close-btn" href="/home" aria-label="Back to library">&times;</a>
+
+    <video
+      id="ar-video"
+      preload="auto"
+      loop
+      playsinline
+      webkit-playsinline
+      crossorigin="anonymous"
+      style="display: none"
+    ></video>
+
+    <button id="start-btn" type="button" aria-label="Start scanning">
+      <span class="start-pill">Start scanning</span>
+      <span class="start-sub">Tap anywhere to start camera</span>
+    </button>
+
+    <div id="status-hint" role="status" aria-live="polite">
+      Scanning...
+    </div>
+
+    <div id="loading-overlay" class="center-overlay" role="status">
+      <div class="overlay-card">
+        <h1 id="loading-title">Preparing scanner</h1>
+        <p id="loading-text">Loading your AR targets...</p>
+        <div id="progress-wrap" style="display: none">
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <p id="progress-label" class="progress-label">0%</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="empty-overlay" class="center-overlay">
+      <div class="overlay-card">
+        <h1>Upload an image first</h1>
+        <p>
+          You don&apos;t have any ready AR experiences yet. Upload an image and
+          video to start scanning.
+        </p>
+        <a id="upload-link" href="/upload" class="primary-link">Upload an image</a>
+        <a href="/home" class="secondary-link">Back to library</a>
+      </div>
+    </div>
+
+    <div id="message-overlay" class="center-overlay" role="alert">
+      <div class="overlay-card">
+        <h1 id="message-title">Something went wrong</h1>
+        <p id="message-body"></p>
+        <button id="message-action-btn" type="button" class="primary-btn">
+          Try Again
+        </button>
+        <a href="/home" class="secondary-link">Back to library</a>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var MINDAR_COMPILER_URL =
+          "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js";
+
+        var closeBtn = document.getElementById("close-btn");
+        var video = document.getElementById("ar-video");
+        var startBtn = document.getElementById("start-btn");
+        var statusHint = document.getElementById("status-hint");
+        var loadingOverlay = document.getElementById("loading-overlay");
+        var loadingTitle = document.getElementById("loading-title");
+        var loadingText = document.getElementById("loading-text");
+        var progressWrap = document.getElementById("progress-wrap");
+        var progressFill = document.getElementById("progress-fill");
+        var progressLabel = document.getElementById("progress-label");
+        var emptyOverlay = document.getElementById("empty-overlay");
+        var messageOverlay = document.getElementById("message-overlay");
+        var messageTitle = document.getElementById("message-title");
+        var messageBody = document.getElementById("message-body");
+        var messageActionBtn = document.getElementById("message-action-btn");
+
+        var activeSceneEl = null;
+        var activeItems = [];
+        var activeTrackingUrl = "";
+        var currentItemIndex = -1;
+        var activeTargetIndex = -1;
+        var isArReady = false;
+        var isStarting = false;
+        var hasRefreshedExpired = false;
+
+        function hideAllOverlays() {
+          startBtn.style.display = "none";
+          loadingOverlay.style.display = "none";
+          emptyOverlay.style.display = "none";
+          messageOverlay.style.display = "none";
+          statusHint.style.display = "none";
+        }
+
+        function showLoading(title, text, showProgress) {
+          hideAllOverlays();
+          loadingTitle.textContent = title;
+          loadingText.textContent = text;
+          progressWrap.style.display = showProgress ? "block" : "none";
+          if (!showProgress) {
+            progressFill.style.width = "0%";
+            progressLabel.textContent = "0%";
+          }
+          loadingOverlay.style.display = "flex";
+        }
+
+        function setProgress(percent) {
+          var clamped = Math.max(0, Math.min(100, Math.round(percent)));
+          progressFill.style.width = clamped + "%";
+          progressLabel.textContent = clamped + "%";
+        }
+
+        function showEmpty() {
+          stopCameraStream();
+          hideAllOverlays();
+          emptyOverlay.style.display = "flex";
+        }
+
+        function showMessage(title, body, actionLabel, onAction) {
+          stopCameraStream();
+          hideAllOverlays();
+          messageTitle.textContent = title;
+          messageBody.textContent = body;
+          messageActionBtn.textContent = actionLabel || "Try Again";
+          messageActionBtn.onclick =
+            onAction ||
+            function () {
+              window.location.reload();
+            };
+          messageOverlay.style.display = "flex";
+        }
+
+        function updateStatusHint() {
+          if (!activeSceneEl || messageOverlay.style.display === "flex") {
+            statusHint.style.display = "none";
+            return;
+          }
+          if (!isArReady) {
+            statusHint.textContent = "Starting camera...";
+            statusHint.style.display = "block";
+            return;
+          }
+          if (activeTargetIndex === -1) {
+            statusHint.textContent = "Scanning...";
+            statusHint.style.display = "block";
+          } else {
+            statusHint.style.display = "none";
+          }
+        }
+
+        function isInAppBrowser() {
+          var ua = navigator.userAgent || "";
+          return /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|BytedanceWebview|musical_ly|Twitter|LinkedInApp/i.test(
+            ua
+          );
+        }
+
+        function checkEnvironmentSupport() {
+          if (isInAppBrowser()) {
+            showMessage(
+              "Open in Safari or Chrome",
+              "In-app browsers often block camera access. Please open this page in Safari or Chrome to scan.",
+              "Try Again",
+              function () {
+                window.location.reload();
+              }
+            );
+            return false;
+          }
+
+          var isLocalhost =
+            window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1";
+
+          if (!window.isSecureContext && !isLocalhost) {
+            showMessage(
+              "HTTPS Required",
+              "Camera scanning requires a secure HTTPS connection. Please open Alive using https://.",
+              "Reload",
+              function () {
+                window.location.reload();
+              }
+            );
+            return false;
+          }
+
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showMessage(
+              "Open in Safari or Chrome",
+              "This browser does not support camera scanning here. Please open this page in Safari or Chrome over HTTPS.",
+              "Try Again",
+              function () {
+                window.location.reload();
+              }
+            );
+            return false;
+          }
+
+          return true;
+        }
+
+        function stopCameraStream() {
+          try {
+            video.pause();
+          } catch (_) {}
+
+          if (activeSceneEl) {
+            try {
+              var arSystem = activeSceneEl.systems["mindar-image-system"];
+              if (arSystem && typeof arSystem.stop === "function") {
+                arSystem.stop();
+              }
+            } catch (_) {}
+
+            try {
+              if (activeSceneEl.parentNode) {
+                activeSceneEl.parentNode.removeChild(activeSceneEl);
+              }
+            } catch (_) {}
+            activeSceneEl = null;
+          }
+
+          var videos = document.querySelectorAll("video");
+          for (var i = 0; i < videos.length; i++) {
+            var v = videos[i];
+            var stream = v.srcObject;
+            if (stream && typeof stream.getTracks === "function") {
+              var tracks = stream.getTracks();
+              for (var j = 0; j < tracks.length; j++) {
+                tracks[j].stop();
+              }
+              v.srcObject = null;
+            }
+            if (v !== video && v.parentNode) {
+              v.parentNode.removeChild(v);
+            }
+          }
+
+          isArReady = false;
+          activeTargetIndex = -1;
+        }
+
+        function loadCrossOriginImage(url) {
+          return new Promise(function (resolve, reject) {
+            var img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = function () {
+              resolve(img);
+            };
+            img.onerror = function () {
+              reject(new Error("IMAGE_LOAD_FAILED"));
+            };
+            img.src = url;
+          });
+        }
+
+        function uploadMindBlob(signedUrl, blob) {
+          return new Promise(function (resolve, reject) {
+            var xhr = new XMLHttpRequest();
+            xhr.open("PUT", signedUrl);
+            xhr.onload = function () {
+              if (xhr.status >= 200 && xhr.status < 300) {
+                resolve();
+              } else {
+                reject(new Error("UPLOAD_FAILED"));
+              }
+            };
+            xhr.onerror = function () {
+              reject(new Error("UPLOAD_FAILED"));
+            };
+            var formData = new FormData();
+            formData.append("cacheControl", "3600");
+            formData.append(
+              "",
+              new File([blob], "combined.mind", {
+                type: "application/octet-stream",
+              })
+            );
+            xhr.send(formData);
+          });
+        }
+
+        async function fetchScanData() {
+          var res = await fetch("/api/scan/data", { cache: "no-store" });
+          if (res.status === 401) {
+            window.location.href = "/login";
+            return null;
+          }
+          var data = await res.json().catch(function () {
+            return {};
+          });
+          if (!res.ok) {
+            throw new Error(data.error || "Could not load scanner data.");
+          }
+          return data;
+        }
+
+        async function rebuildTracking(imageUrls, ids) {
+          showLoading(
+            "Building scanner",
+            "Loading your target images...",
+            true
+          );
+          setProgress(0);
+
+          var images = [];
+          for (var i = 0; i < imageUrls.length; i++) {
+            var img = await loadCrossOriginImage(imageUrls[i]);
+            images.push(img);
+          }
+
+          showLoading(
+            "Building scanner",
+            "Compiling " +
+              images.length +
+              (images.length === 1 ? " target..." : " targets..."),
+            true
+          );
+
+          var compilerMod = await import(MINDAR_COMPILER_URL);
+          var CompilerClass =
+            compilerMod.Compiler ||
+            (window.MINDAR &&
+              window.MINDAR.IMAGE &&
+              window.MINDAR.IMAGE.Compiler);
+
+          if (!CompilerClass) {
+            throw new Error("Could not load MindAR compiler.");
+          }
+
+          var compiler = new CompilerClass();
+          await compiler.compileImageTargets(images, function (progress) {
+            setProgress(progress);
+          });
+
+          var exported = compiler.exportData();
+          var mindBlob = new Blob([new Uint8Array(exported)], {
+            type: "application/octet-stream",
+          });
+
+          showLoading("Saving scanner", "Uploading tracking data...", false);
+
+          var startRes = await fetch("/api/scan/tracking/start", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: ids }),
+          });
+          if (startRes.status === 401) {
+            window.location.href = "/login";
+            return null;
+          }
+          var startData = await startRes.json().catch(function () {
+            return {};
+          });
+          if (startRes.status === 409) {
+            return "RETRY_DATA";
+          }
+          if (!startRes.ok || !startData.signedUrl) {
+            throw new Error(startData.error || "Could not start tracking save.");
+          }
+
+          await uploadMindBlob(startData.signedUrl, mindBlob);
+
+          var finishRes = await fetch("/api/scan/tracking/finish", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: ids }),
+          });
+          if (finishRes.status === 401) {
+            window.location.href = "/login";
+            return null;
+          }
+          var finishData = await finishRes.json().catch(function () {
+            return {};
+          });
+          if (finishRes.status === 409) {
+            return "RETRY_DATA";
+          }
+          if (!finishRes.ok) {
+            throw new Error(
+              finishData.error || "Could not finish saving tracking data."
+            );
+          }
+
+          return await fetchScanData();
+        }
+
+        function playActiveVideo() {
+          var playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(function () {
+              video.muted = true;
+              video.play().catch(function () {});
+            });
+          }
+        }
+
+        function setPlaneAspect(planeEl, item) {
+          var w = Number(item.width);
+          var h = Number(item.height);
+          if (w > 0 && h > 0) {
+            planeEl.setAttribute("width", "1");
+            planeEl.setAttribute("height", String(h / w));
+          }
+        }
+
+        async function handlePossibleExpiredLink() {
+          if (!hasRefreshedExpired) {
+            hasRefreshedExpired = true;
+            await loadAndStartScanner();
+            return;
+          }
+          showMessage(
+            "Link expired",
+            "Your secure video or target link expired. Tap refresh to load a fresh link.",
+            "Refresh links",
+            function () {
+              hasRefreshedExpired = false;
+              void loadAndStartScanner();
+            }
+          );
+        }
+
+        function mountAndStartScene(trackingUrl, items) {
+          stopCameraStream();
+          hideAllOverlays();
+
+          activeItems = items;
+          activeTrackingUrl = trackingUrl;
+          currentItemIndex = -1;
+          activeTargetIndex = -1;
+          isArReady = false;
+
+          var sceneEl = document.createElement("a-scene");
+          sceneEl.setAttribute("id", "ar-scene");
+          sceneEl.setAttribute(
+            "mindar-image",
+            "imageTargetSrc: " +
+              trackingUrl +
+              "; autoStart: false; uiScanning: no; uiLoading: no; uiError: no;"
+          );
+          sceneEl.setAttribute("color-space", "sRGB");
+          sceneEl.setAttribute("renderer", "colorManagement: true; alpha: true;");
+          sceneEl.setAttribute("vr-mode-ui", "enabled: false");
+          sceneEl.setAttribute("device-orientation-permission-ui", "enabled: false");
+
+          var cameraEl = document.createElement("a-camera");
+          cameraEl.setAttribute("position", "0 0 0");
+          cameraEl.setAttribute("look-controls", "enabled: false");
+          sceneEl.appendChild(cameraEl);
+
+          var targetEntities = [];
+
+          for (var i = 0; i < items.length; i++) {
+            var item = items[i];
+            var entityEl = document.createElement("a-entity");
+            entityEl.setAttribute("mindar-image-target", "targetIndex: " + i);
+
+            var planeEl = document.createElement("a-video");
+            planeEl.setAttribute("src", "#ar-video");
+            planeEl.setAttribute("position", "0 0 0");
+            planeEl.setAttribute("rotation", "0 0 0");
+            planeEl.setAttribute("width", "1");
+            planeEl.setAttribute(
+              "height",
+              item.width > 0 && item.height > 0
+                ? String(item.height / item.width)
+                : "1"
+            );
+
+            entityEl.appendChild(planeEl);
+            sceneEl.appendChild(entityEl);
+            targetEntities.push({ index: i, entityEl: entityEl, planeEl: planeEl });
+          }
+
+          activeSceneEl = sceneEl;
+          updateStatusHint();
+
+          sceneEl.addEventListener("arReady", function () {
+            isArReady = true;
+            updateStatusHint();
+          });
+
+          sceneEl.addEventListener("arError", async function () {
+            try {
+              var probe = await fetch(activeTrackingUrl, { method: "HEAD" });
+              if (probe.status === 400 || probe.status === 403) {
+                await handlePossibleExpiredLink();
+                return;
+              }
+            } catch (_) {}
+
+            showMessage(
+              "Camera Access Needed",
+              "We couldn't start your camera. Please make sure this page uses HTTPS and camera permission is allowed in your browser settings.",
+              "Try Again",
+              function () {
+                void loadAndStartScanner();
+              }
+            );
+          });
+
+          sceneEl.addEventListener(
+            "loaded",
+            function () {
+              for (var k = 0; k < targetEntities.length; k++) {
+                (function (entry) {
+                  entry.entityEl.addEventListener("targetFound", function () {
+                    var targetItem = activeItems[entry.index];
+                    if (!targetItem) return;
+
+                    activeTargetIndex = entry.index;
+                    updateStatusHint();
+
+                    if (currentItemIndex !== entry.index) {
+                      currentItemIndex = entry.index;
+                      video.pause();
+                      video.src = targetItem.videoUrl;
+                      video.load();
+                      setPlaneAspect(entry.planeEl, targetItem);
+                    }
+
+                    playActiveVideo();
+                  });
+
+                  entry.entityEl.addEventListener("targetLost", function () {
+                    if (activeTargetIndex === entry.index) {
+                      activeTargetIndex = -1;
+                      video.pause();
+                      updateStatusHint();
+                    }
+                  });
+                })(targetEntities[k]);
+              }
+
+              var arSystem = sceneEl.systems["mindar-image-system"];
+              if (!arSystem) {
+                showMessage(
+                  "Scanner Unavailable",
+                  "The AR scanner failed to initialize. Please try reloading.",
+                  "Reload",
+                  function () {
+                    window.location.reload();
+                  }
+                );
+                return;
+              }
+
+              try {
+                var maybePromise = arSystem.start();
+                if (maybePromise && typeof maybePromise.catch === "function") {
+                  maybePromise.catch(function () {
+                    showMessage(
+                      "Camera Access Needed",
+                      "We couldn't start your camera. Please allow camera permission and ensure you are on HTTPS.",
+                      "Try Again",
+                      function () {
+                        void loadAndStartScanner();
+                      }
+                    );
+                  });
+                }
+              } catch (_) {
+                showMessage(
+                  "Camera Access Needed",
+                  "We couldn't start your camera. Please allow camera permission and ensure you are on HTTPS.",
+                  "Try Again",
+                  function () {
+                    void loadAndStartScanner();
+                  }
+                );
+              }
+            },
+            { once: true }
+          );
+
+          document.body.appendChild(sceneEl);
+        }
+
+        async function loadAndStartScanner() {
+          if (isStarting) return;
+          isStarting = true;
+
+          try {
+            showLoading("Preparing scanner", "Checking your AR library...", false);
+            var data = await fetchScanData();
+            if (!data) return;
+
+            if (data.state === "rebuild") {
+              var nextData = await rebuildTracking(data.imageUrls, data.ids);
+              if (nextData === "RETRY_DATA") {
+                nextData = await fetchScanData();
+              }
+              if (!nextData) return;
+              data = nextData;
+            }
+
+            if (data.state === "empty") {
+              showEmpty();
+              return;
+            }
+
+            if (data.state === "ready") {
+              mountAndStartScene(data.trackingUrl, data.items || []);
+              return;
+            }
+
+            throw new Error("Unexpected scanner response.");
+          } catch (err) {
+            isStarting = false;
+            if (err && err.message === "IMAGE_LOAD_FAILED") {
+              await handlePossibleExpiredLink();
+              return;
+            }
+            showMessage(
+              "Scanner Error",
+              (err && err.message) ||
+                "Could not start the AR scanner. Please try again.",
+              "Try Again",
+              function () {
+                void loadAndStartScanner();
+              }
+            );
+          } finally {
+            isStarting = false;
+          }
+        }
+
+        video.addEventListener("error", function () {
+          if (activeTargetIndex !== -1 && currentItemIndex !== -1) {
+            void handlePossibleExpiredLink();
+          }
+        });
+
+        startBtn.addEventListener("click", function () {
+          if (!checkEnvironmentSupport()) {
+            return;
+          }
+
+          // Unlock shared video playback inside the tap handler for iOS
+          try {
+            var unlockPromise = video.play();
+            if (unlockPromise && typeof unlockPromise.catch === "function") {
+              unlockPromise.catch(function () {});
+            }
+            video.pause();
+          } catch (_) {}
+
+          void loadAndStartScanner();
+        });
+
+        closeBtn.addEventListener("click", function () {
+          stopCameraStream();
+        });
+
+        window.addEventListener("pagehide", stopCameraStream);
+        window.addEventListener("beforeunload", stopCameraStream);
+      })();
+    </script>
+  </body>
+</html>
