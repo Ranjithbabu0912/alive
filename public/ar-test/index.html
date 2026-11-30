@@ -92,6 +92,21 @@
         display: none;
       }
 
+      #debug-line {
+        position: fixed;
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        z-index: 25;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.3;
+        pointer-events: none;
+      }
+
       #error-overlay {
         position: fixed;
         inset: 0;
@@ -148,6 +163,8 @@
       Scanning for image...
     </div>
 
+    <div id="debug-line" aria-hidden="true">LOST | paused: true</div>
+
     <div id="error-overlay" role="alert">
       <div class="error-card">
         <h1>Camera Access Needed</h1>
@@ -197,17 +214,22 @@
     <script>
       (function () {
         const sceneEl = document.getElementById("ar-scene");
-        const targetEntity = document.getElementById("target-entity");
         const video = document.getElementById("ar-video");
         const videoPlane = document.getElementById("ar-video-plane");
         const startBtn = document.getElementById("start-btn");
         const statusHint = document.getElementById("status-hint");
+        const debugLine = document.getElementById("debug-line");
         const errorOverlay = document.getElementById("error-overlay");
         const retryBtn = document.getElementById("retry-btn");
 
         let hasStarted = false;
         let isArReady = false;
         let isTargetFound = false;
+        let targetStateLabel = "LOST";
+
+        function updateDebugLine() {
+          debugLine.textContent = targetStateLabel + " | paused: " + video.paused;
+        }
 
         function syncVideoAspectRatio() {
           if (video.videoWidth > 0 && video.videoHeight > 0) {
@@ -271,24 +293,43 @@
           showCameraError();
         });
 
-        targetEntity.addEventListener("targetFound", function () {
-          isTargetFound = true;
-          updateStatusHint();
-          const playPromise = video.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(function () {
-              // Fallback to muted playback if browser blocks unmuted autoplay
-              video.muted = true;
-              video.play().catch(function () {});
-            });
-          }
-        });
+        function bindTargetListeners() {
+          const targetEl = sceneEl.querySelector("[mindar-image-target]");
+          if (!targetEl) return;
 
-        targetEntity.addEventListener("targetLost", function () {
-          isTargetFound = false;
-          video.pause();
-          updateStatusHint();
-        });
+          targetEl.addEventListener("targetFound", function () {
+            isTargetFound = true;
+            targetStateLabel = "FOUND";
+            updateStatusHint();
+            updateDebugLine();
+            const playPromise = video.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+              playPromise.catch(function () {
+                video.muted = true;
+                video.play().catch(function () {});
+              });
+            }
+          });
+
+          targetEl.addEventListener("targetLost", function () {
+            isTargetFound = false;
+            targetStateLabel = "LOST";
+            video.pause();
+            updateStatusHint();
+            updateDebugLine();
+          });
+        }
+
+        video.addEventListener("play", updateDebugLine);
+        video.addEventListener("playing", updateDebugLine);
+        video.addEventListener("pause", updateDebugLine);
+        updateDebugLine();
+
+        if (sceneEl.hasLoaded) {
+          bindTargetListeners();
+        } else {
+          sceneEl.addEventListener("loaded", bindTargetListeners, { once: true });
+        }
 
         startBtn.addEventListener("click", function () {
           if (hasStarted) return;
