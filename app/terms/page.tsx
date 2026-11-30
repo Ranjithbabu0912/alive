@@ -1,0 +1,127 @@
+import Link from "next/link";
+import { SiteFooter } from "@/app/_components/SiteFooter";
+
+export default function TermsPage() {
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 py-4">
+          <Link
+            href="/"
+            className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
+          >
+            Alive
+          </Link>
+          <Link
+            href="/login"
+            className="text-xs font-medium text-zinc-600 transition hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            Log in
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-5 py-8">
+        <div
+          role="note"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold tracking-wide text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+        >
+          DRAFT: pending legal review
+        </div>
+
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Terms of Service
+          </h1>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Operator: [OPERATOR NAME] &middot; Jurisdiction: [COUNTRY / STATE]
+          </p>
+        </div>
+
+        <div className="space-y-5 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              1. Your content and rights
+            </h2>
+            <p>
+              You must own or have all necessary rights, licenses, and
+              permissions to the images and videos you upload to Alive. By
+              uploading content, you grant us permission to store and serve it
+              to power your AR experiences according to your sharing settings.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              2. Prohibited content
+            </h2>
+            <p>
+              You may not upload, share, or promote content that is illegal,
+              sexually explicit, hateful, harassing, violent, deceptive, or
+              infringing on anyone else&apos;s intellectual property or privacy
+              rights.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              3. Moderation and account closure
+            </h2>
+            <p>
+              We may review reported experiences and remove content or suspend
+              or close accounts that violate these terms, misuse the service, or
+              create legal or safety risks.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              4. Free upload limit
+            </h2>
+            <p>
+              Each account includes up to 5 free uploads, enforced on the
+              server. Deleting an existing upload frees a slot.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              5. Open and Closed share links
+            </h2>
+            <p>
+              New experiences start Closed. As the owner, you control whether a
+              share link is Open or Closed. Anyone who has an Open link and
+              scans or photographs the target image can trigger and watch the
+              linked video until you switch the link back to Closed.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              6. Disclaimer
+            </h2>
+            <p>
+              Alive is provided &ldquo;as is&rdquo; and &ldquo;as
+              available,&rdquo; without warranties of any kind. We do not
+              guarantee uninterrupted availability, device compatibility, or
+              error-free operation.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              7. Contact
+            </h2>
+            <p>
+              Questions about these terms can be sent to{" "}
+              <span className="font-mono font-medium">YOUR-EMAIL-HERE</span>{" "}
+              ([MAILING ADDRESS]).
+            </p>
+          </section>
+        </div>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}

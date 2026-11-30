@@ -92,14 +92,22 @@ async function AuthenticatedHome() {
               {user.email}
             </p>
           </div>
-          <form action={logoutAction}>
-            <button
-              type="submit"
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/account"
               className="inline-flex h-9 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              Log out
-            </button>
-          </form>
+              Account
+            </Link>
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                Log out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
 

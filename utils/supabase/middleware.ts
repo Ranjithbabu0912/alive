@@ -8,12 +8,12 @@ const PUBLIC_PREFIXES = [
   "/login",
   "/signup",
   "/auth/callback",
-  "/ar-test",
   "/s",
   "/share",
   "/api/share",
   "/terms",
   "/privacy",
+  "/contact",
 ];
 
 function isPublicPath(pathname: string): boolean {

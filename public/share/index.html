@@ -121,7 +121,15 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
         pointer-events: none;
+      }
+
+      .footer-left {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
       }
 
       .footer-link,
@@ -290,7 +298,12 @@
     </div>
 
     <div id="footer-bar">
-      <a href="/" class="footer-link">Made with Alive</a>
+      <div class="footer-left">
+        <a href="/" class="footer-link">Made with Alive</a>
+        <a href="/terms" class="footer-link">Terms</a>
+        <a href="/privacy" class="footer-link">Privacy</a>
+        <a href="/contact" class="footer-link">Contact</a>
+      </div>
       <button id="report-open-btn" type="button" class="footer-btn" style="display: none">
         Report
       </button>

@@ -7,6 +7,7 @@ import {
   signupAction,
   type AuthActionState,
 } from "@/app/auth/actions";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 
 type AuthFormProps = {
   mode: "login" | "signup";
@@ -23,8 +24,9 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
   const errorMessage = state.error ?? initialError;
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-5 py-12">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col items-center justify-center px-5 py-12">
+        <div className="w-full max-w-sm space-y-6">
         <div className="space-y-2 text-center">
           <Link
             href="/"
@@ -145,7 +147,9 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
             </>
           )}
         </p>
-      </div>
-    </main>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }
