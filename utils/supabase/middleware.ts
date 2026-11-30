@@ -9,6 +9,9 @@ const PUBLIC_PREFIXES = [
   "/signup",
   "/auth/callback",
   "/ar-test",
+  "/s",
+  "/share",
+  "/api/share",
   "/terms",
   "/privacy",
 ];

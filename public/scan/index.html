@@ -54,6 +54,42 @@
         line-height: 1;
       }
 
+      #debug-line {
+        position: fixed;
+        top: max(12px, env(safe-area-inset-top));
+        left: max(12px, env(safe-area-inset-left));
+        right: 68px;
+        z-index: 55;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.3;
+        pointer-events: none;
+        word-break: break-word;
+      }
+
+      #sound-btn {
+        position: fixed;
+        left: 50%;
+        bottom: max(76px, calc(env(safe-area-inset-bottom) + 56px));
+        transform: translateX(-50%);
+        z-index: 35;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 9999px;
+        background: #fff;
+        color: #09090b;
+        font-size: 14px;
+        font-weight: 600;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+        display: none;
+        white-space: nowrap;
+      }
+
       #start-btn {
         position: fixed;
         inset: 0;
@@ -201,15 +237,11 @@
   <body>
     <a id="close-btn" href="/home" aria-label="Back to library">&times;</a>
 
-    <video
-      id="ar-video"
-      preload="auto"
-      loop
-      playsinline
-      webkit-playsinline
-      crossorigin="anonymous"
-      style="display: none"
-    ></video>
+    <div id="debug-line" aria-hidden="true">vid: none</div>
+
+    <div id="video-pool" style="display: none" aria-hidden="true"></div>
+
+    <button id="sound-btn" type="button">Tap to enable sound</button>
 
     <button id="start-btn" type="button" aria-label="Start scanning">
       <span class="start-pill">Start scanning</span>
@@ -262,7 +294,9 @@
           "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js";
 
         var closeBtn = document.getElementById("close-btn");
-        var video = document.getElementById("ar-video");
+        var debugLine = document.getElementById("debug-line");
+        var videoPool = document.getElementById("video-pool");
+        var soundBtn = document.getElementById("sound-btn");
         var startBtn = document.getElementById("start-btn");
         var statusHint = document.getElementById("status-hint");
         var loadingOverlay = document.getElementById("loading-overlay");
@@ -279,12 +313,42 @@
 
         var activeSceneEl = null;
         var activeItems = [];
+        var itemVideos = [];
         var activeTrackingUrl = "";
-        var currentItemIndex = -1;
         var activeTargetIndex = -1;
         var isArReady = false;
         var isStarting = false;
         var hasRefreshedExpired = false;
+        var prefetchedData = null;
+        var prefetchError = null;
+        var prefetchPromise = null;
+        var lastPlayError = "";
+
+        function updateDebugLine() {
+          var idx = activeTargetIndex;
+          var v = idx >= 0 && itemVideos[idx] ? itemVideos[idx] : null;
+          var parts = [];
+          if (v) {
+            parts.push(
+              "vid[" +
+                idx +
+                "] muted:" +
+                v.muted +
+                " vol:" +
+                v.volume +
+                " paused:" +
+                v.paused +
+                " rs:" +
+                v.readyState
+            );
+          } else {
+            parts.push("vid: none (" + itemVideos.length + " loaded)");
+          }
+          if (lastPlayError) {
+            parts.push("err: " + lastPlayError);
+          }
+          debugLine.textContent = parts.join(" | ");
+        }
 
         function hideAllOverlays() {
           startBtn.style.display = "none";
@@ -292,6 +356,7 @@
           emptyOverlay.style.display = "none";
           messageOverlay.style.display = "none";
           statusHint.style.display = "none";
+          soundBtn.style.display = "none";
         }
 
         function showLoading(title, text, showProgress) {
@@ -313,13 +378,13 @@
         }
 
         function showEmpty() {
-          stopCameraStream();
+          stopCameraStream(true);
           hideAllOverlays();
           emptyOverlay.style.display = "flex";
         }
 
         function showMessage(title, body, actionLabel, onAction) {
-          stopCameraStream();
+          stopCameraStream(true);
           hideAllOverlays();
           messageTitle.textContent = title;
           messageBody.textContent = body;
@@ -401,10 +466,114 @@
           return true;
         }
 
-        function stopCameraStream() {
-          try {
-            video.pause();
-          } catch (_) {}
+        function pauseAllItemVideos(exceptIndex) {
+          for (var i = 0; i < itemVideos.length; i++) {
+            if (i === exceptIndex) continue;
+            try {
+              itemVideos[i].pause();
+            } catch (_) {}
+          }
+        }
+
+        function clearItemVideos() {
+          pauseAllItemVideos(-1);
+          for (var i = 0; i < itemVideos.length; i++) {
+            var v = itemVideos[i];
+            try {
+              v.removeAttribute("src");
+              v.load();
+            } catch (_) {}
+          }
+          videoPool.innerHTML = "";
+          itemVideos = [];
+          updateDebugLine();
+        }
+
+        function videosMatchItems(items) {
+          if (itemVideos.length !== items.length) return false;
+          for (var i = 0; i < items.length; i++) {
+            if (itemVideos[i].dataset.videoUrl !== items[i].videoUrl) {
+              return false;
+            }
+          }
+          return true;
+        }
+
+        function ensureItemVideos(items) {
+          if (videosMatchItems(items)) {
+            return itemVideos;
+          }
+
+          clearItemVideos();
+
+          for (var i = 0; i < items.length; i++) {
+            (function (index, item) {
+              var v = document.createElement("video");
+              v.id = "ar-video-" + index;
+              v.dataset.itemVideo = "true";
+              v.dataset.videoUrl = item.videoUrl;
+              v.src = item.videoUrl;
+              v.preload = "auto";
+              v.loop = true;
+              v.playsInline = true;
+              v.setAttribute("playsinline", "");
+              v.setAttribute("webkit-playsinline", "");
+              v.crossOrigin = "anonymous";
+              v.muted = false;
+              v.volume = 1;
+
+              v.addEventListener("play", updateDebugLine);
+              v.addEventListener("playing", updateDebugLine);
+              v.addEventListener("pause", updateDebugLine);
+              v.addEventListener("volumechange", updateDebugLine);
+              v.addEventListener("loadeddata", updateDebugLine);
+              v.addEventListener("canplay", updateDebugLine);
+
+              v.addEventListener("error", function () {
+                lastPlayError = "video[" + index + "] media error";
+                updateDebugLine();
+                if (activeTargetIndex === index) {
+                  void handlePossibleExpiredLink();
+                }
+              });
+
+              videoPool.appendChild(v);
+              itemVideos.push(v);
+            })(i, items[i]);
+          }
+
+          updateDebugLine();
+          return itemVideos;
+        }
+
+        function unlockVideosInGesture(videos) {
+          if (!videos || videos.length === 0) {
+            return Promise.resolve();
+          }
+          return Promise.all(
+            videos.map(async function (v) {
+              try {
+                v.muted = false;
+                v.volume = 1;
+                await v.play();
+                v.pause();
+                v.currentTime = 0;
+              } catch (err) {
+                lastPlayError =
+                  (err && err.name ? err.name + ": " : "") +
+                  ((err && err.message) || String(err));
+                updateDebugLine();
+              }
+            })
+          );
+        }
+
+        function stopCameraStream(shouldClearVideos) {
+          pauseAllItemVideos(-1);
+
+          if (shouldClearVideos) {
+            clearItemVideos();
+          }
 
           if (activeSceneEl) {
             try {
@@ -425,6 +594,7 @@
           var videos = document.querySelectorAll("video");
           for (var i = 0; i < videos.length; i++) {
             var v = videos[i];
+            if (v.dataset.itemVideo === "true") continue;
             var stream = v.srcObject;
             if (stream && typeof stream.getTracks === "function") {
               var tracks = stream.getTracks();
@@ -433,13 +603,14 @@
               }
               v.srcObject = null;
             }
-            if (v !== video && v.parentNode) {
+            if (v.parentNode) {
               v.parentNode.removeChild(v);
             }
           }
 
           isArReady = false;
           activeTargetIndex = -1;
+          updateDebugLine();
         }
 
         function loadCrossOriginImage(url) {
@@ -485,8 +656,7 @@
         async function fetchScanData() {
           var res = await fetch("/api/scan/data", { cache: "no-store" });
           if (res.status === 401) {
-            window.location.href = "/login";
-            return null;
+            return { state: "unauthorized" };
           }
           var data = await res.json().catch(function () {
             return {};
@@ -495,6 +665,21 @@
             throw new Error(data.error || "Could not load scanner data.");
           }
           return data;
+        }
+
+        function startPrefetch() {
+          prefetchPromise = fetchScanData()
+            .then(function (data) {
+              prefetchedData = data;
+              if (data && data.state === "ready" && Array.isArray(data.items)) {
+                ensureItemVideos(data.items);
+              }
+              return data;
+            })
+            .catch(function (err) {
+              prefetchError = err;
+              return null;
+            });
         }
 
         async function rebuildTracking(imageUrls, ids) {
@@ -587,29 +772,38 @@
           return await fetchScanData();
         }
 
-        function playActiveVideo() {
-          var playPromise = video.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(function () {
-              video.muted = true;
-              video.play().catch(function () {});
-            });
-          }
-        }
+        function playVideoForIndex(index) {
+          var v = itemVideos[index];
+          if (!v) return;
 
-        function setPlaneAspect(planeEl, item) {
-          var w = Number(item.width);
-          var h = Number(item.height);
-          if (w > 0 && h > 0) {
-            planeEl.setAttribute("width", "1");
-            planeEl.setAttribute("height", String(h / w));
+          v.muted = false;
+          v.volume = 1;
+          var playPromise = v.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise
+              .then(function () {
+                lastPlayError = "";
+                soundBtn.style.display = "none";
+                updateDebugLine();
+              })
+              .catch(function (err) {
+                lastPlayError =
+                  (err && err.name ? err.name + ": " : "") +
+                  ((err && err.message) || String(err));
+                soundBtn.style.display = "inline-block";
+                updateDebugLine();
+              });
+          } else {
+            updateDebugLine();
           }
         }
 
         async function handlePossibleExpiredLink() {
           if (!hasRefreshedExpired) {
             hasRefreshedExpired = true;
-            await loadAndStartScanner();
+            prefetchedData = null;
+            prefetchPromise = null;
+            await loadAndStartScanner(false);
             return;
           }
           showMessage(
@@ -618,20 +812,24 @@
             "Refresh links",
             function () {
               hasRefreshedExpired = false;
-              void loadAndStartScanner();
+              prefetchedData = null;
+              prefetchPromise = null;
+              void loadAndStartScanner(false);
             }
           );
         }
 
         function mountAndStartScene(trackingUrl, items) {
-          stopCameraStream();
+          stopCameraStream(false);
           hideAllOverlays();
 
+          ensureItemVideos(items);
           activeItems = items;
           activeTrackingUrl = trackingUrl;
-          currentItemIndex = -1;
           activeTargetIndex = -1;
           isArReady = false;
+          lastPlayError = "";
+          updateDebugLine();
 
           var sceneEl = document.createElement("a-scene");
           sceneEl.setAttribute("id", "ar-scene");
@@ -659,7 +857,7 @@
             entityEl.setAttribute("mindar-image-target", "targetIndex: " + i);
 
             var planeEl = document.createElement("a-video");
-            planeEl.setAttribute("src", "#ar-video");
+            planeEl.setAttribute("src", "#ar-video-" + i);
             planeEl.setAttribute("position", "0 0 0");
             planeEl.setAttribute("rotation", "0 0 0");
             planeEl.setAttribute("width", "1");
@@ -697,7 +895,9 @@
               "We couldn't start your camera. Please make sure this page uses HTTPS and camera permission is allowed in your browser settings.",
               "Try Again",
               function () {
-                void loadAndStartScanner();
+                prefetchedData = null;
+                prefetchPromise = null;
+                void loadAndStartScanner(false);
               }
             );
           });
@@ -708,29 +908,26 @@
               for (var k = 0; k < targetEntities.length; k++) {
                 (function (entry) {
                   entry.entityEl.addEventListener("targetFound", function () {
-                    var targetItem = activeItems[entry.index];
-                    if (!targetItem) return;
-
                     activeTargetIndex = entry.index;
                     updateStatusHint();
-
-                    if (currentItemIndex !== entry.index) {
-                      currentItemIndex = entry.index;
-                      video.pause();
-                      video.src = targetItem.videoUrl;
-                      video.load();
-                      setPlaneAspect(entry.planeEl, targetItem);
-                    }
-
-                    playActiveVideo();
+                    pauseAllItemVideos(entry.index);
+                    playVideoForIndex(entry.index);
+                    updateDebugLine();
                   });
 
                   entry.entityEl.addEventListener("targetLost", function () {
+                    var v = itemVideos[entry.index];
+                    if (v) {
+                      try {
+                        v.pause();
+                      } catch (_) {}
+                    }
                     if (activeTargetIndex === entry.index) {
                       activeTargetIndex = -1;
-                      video.pause();
+                      soundBtn.style.display = "none";
                       updateStatusHint();
                     }
+                    updateDebugLine();
                   });
                 })(targetEntities[k]);
               }
@@ -757,7 +954,9 @@
                       "We couldn't start your camera. Please allow camera permission and ensure you are on HTTPS.",
                       "Try Again",
                       function () {
-                        void loadAndStartScanner();
+                        prefetchedData = null;
+                        prefetchPromise = null;
+                        void loadAndStartScanner(false);
                       }
                     );
                   });
@@ -768,7 +967,9 @@
                   "We couldn't start your camera. Please allow camera permission and ensure you are on HTTPS.",
                   "Try Again",
                   function () {
-                    void loadAndStartScanner();
+                    prefetchedData = null;
+                    prefetchPromise = null;
+                    void loadAndStartScanner(false);
                   }
                 );
               }
@@ -779,19 +980,44 @@
           document.body.appendChild(sceneEl);
         }
 
-        async function loadAndStartScanner() {
+        async function loadAndStartScanner(usePrefetch) {
           if (isStarting) return;
           isStarting = true;
 
           try {
             showLoading("Preparing scanner", "Checking your AR library...", false);
-            var data = await fetchScanData();
+
+            var data = null;
+            if (usePrefetch) {
+              if (prefetchedData) {
+                data = prefetchedData;
+              } else if (prefetchPromise) {
+                data = await prefetchPromise;
+              }
+              if (!data && prefetchError) {
+                throw prefetchError;
+              }
+            }
+
+            if (!data) {
+              data = await fetchScanData();
+            }
+
+            if (data && data.state === "unauthorized") {
+              window.location.href = "/login";
+              return;
+            }
+
             if (!data) return;
 
             if (data.state === "rebuild") {
               var nextData = await rebuildTracking(data.imageUrls, data.ids);
               if (nextData === "RETRY_DATA") {
                 nextData = await fetchScanData();
+              }
+              if (nextData && nextData.state === "unauthorized") {
+                window.location.href = "/login";
+                return;
               }
               if (!nextData) return;
               data = nextData;
@@ -820,7 +1046,9 @@
                 "Could not start the AR scanner. Please try again.",
               "Try Again",
               function () {
-                void loadAndStartScanner();
+                prefetchedData = null;
+                prefetchPromise = null;
+                void loadAndStartScanner(false);
               }
             );
           } finally {
@@ -828,35 +1056,46 @@
           }
         }
 
-        video.addEventListener("error", function () {
-          if (activeTargetIndex !== -1 && currentItemIndex !== -1) {
-            void handlePossibleExpiredLink();
-          }
-        });
+        startPrefetch();
 
-        startBtn.addEventListener("click", function () {
+        startBtn.addEventListener("click", async function () {
+          if (startBtn.disabled) return;
           if (!checkEnvironmentSupport()) {
             return;
           }
+          startBtn.disabled = true;
 
-          // Unlock shared video playback inside the tap handler for iOS
-          try {
-            var unlockPromise = video.play();
-            if (unlockPromise && typeof unlockPromise.catch === "function") {
-              unlockPromise.catch(function () {});
-            }
-            video.pause();
-          } catch (_) {}
+          if (itemVideos.length > 0) {
+            await unlockVideosInGesture(itemVideos);
+          }
 
-          void loadAndStartScanner();
+          void loadAndStartScanner(true);
+        });
+
+        soundBtn.addEventListener("click", async function () {
+          var currentIdx = activeTargetIndex;
+          var otherVideos = itemVideos.filter(function (_v, idx) {
+            return idx !== currentIdx;
+          });
+          await unlockVideosInGesture(otherVideos);
+
+          if (currentIdx >= 0 && itemVideos[currentIdx]) {
+            playVideoForIndex(currentIdx);
+          } else {
+            soundBtn.style.display = "none";
+          }
         });
 
         closeBtn.addEventListener("click", function () {
-          stopCameraStream();
+          stopCameraStream(true);
         });
 
-        window.addEventListener("pagehide", stopCameraStream);
-        window.addEventListener("beforeunload", stopCameraStream);
+        window.addEventListener("pagehide", function () {
+          stopCameraStream(true);
+        });
+        window.addEventListener("beforeunload", function () {
+          stopCameraStream(true);
+        });
       })();
     </script>
   </body>

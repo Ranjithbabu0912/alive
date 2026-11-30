@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Alive — Shared AR</title>
+    <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        background: transparent;
+        color: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      a-scene {
+        background: transparent;
+      }
+
+      #start-btn {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 24px;
+        border: 0;
+        background: radial-gradient(circle at center, #18181b 0%, #09090b 100%);
+        color: #fff;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        cursor: pointer;
+        appearance: none;
+      }
+
+      #start-btn .start-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px 36px;
+        border-radius: 9999px;
+        background: #fff;
+        color: #09090b;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      #start-btn .start-sub {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.7);
+      }
+
+      #sound-btn {
+        position: fixed;
+        left: 50%;
+        bottom: max(92px, calc(env(safe-area-inset-bottom) + 74px));
+        transform: translateX(-50%);
+        z-index: 35;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 9999px;
+        background: #fff;
+        color: #09090b;
+        font-size: 14px;
+        font-weight: 600;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+        display: none;
+        white-space: nowrap;
+      }
+
+      #status-hint {
+        position: fixed;
+        left: 50%;
+        bottom: max(48px, calc(env(safe-area-inset-bottom) + 36px));
+        transform: translateX(-50%);
+        z-index: 20;
+        padding: 9px 16px;
+        border-radius: 9999px;
+        background: rgba(9, 9, 11, 0.72);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        pointer-events: none;
+        display: none;
+      }
+
+      #footer-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        z-index: 45;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+
+      .footer-link,
+      .footer-btn {
+        pointer-events: auto;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.72);
+        background: rgba(9, 9, 11, 0.55);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 9999px;
+        padding: 5px 11px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .center-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        padding: 24px;
+        background: #09090b;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .overlay-card {
+        width: 100%;
+        max-width: 360px;
+        padding: 24px;
+        border-radius: 16px;
+        background: #18181b;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .overlay-card h1 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .overlay-card p {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: rgba(255, 255, 255, 0.78);
+      }
+
+      .primary-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 9999px;
+        background: #fff;
+        color: #09090b;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      #report-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        padding: 24px;
+        background: rgba(0, 0, 0, 0.72);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #report-modal .overlay-card {
+        text-align: left;
+      }
+
+      #report-reason {
+        width: 100%;
+        min-height: 92px;
+        margin: 10px 0 14px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: #09090b;
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        resize: vertical;
+      }
+
+      .modal-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      .ghost-btn {
+        flex: 1;
+        padding: 11px 16px;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: transparent;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .modal-actions .primary-btn {
+        flex: 1;
+      }
+
+      .report-feedback {
+        margin: 0 0 14px;
+        font-size: 13px;
+        color: #86efac;
+      }
+
+      .report-error {
+        margin: 0 0 12px;
+        font-size: 13px;
+        color: #fca5a5;
+      }
+    </style>
+  </head>
+  <body>
+    <video
+      id="ar-video"
+      preload="auto"
+      loop
+      playsinline
+      webkit-playsinline
+      crossorigin="anonymous"
+      style="display: none"
+    ></video>
+
+    <button id="start-btn" type="button" aria-label="Start AR">
+      <span class="start-pill">Start AR</span>
+      <span class="start-sub">Tap anywhere to start camera</span>
+    </button>
+
+    <button id="sound-btn" type="button">Tap to enable sound</button>
+
+    <div id="status-hint" role="status" aria-live="polite">Scanning...</div>
+
+    <div id="loading-overlay" class="center-overlay" style="display: flex" role="status">
+      <div class="overlay-card">
+        <h1>Alive</h1>
+        <p id="loading-text">Loading shared experience...</p>
+      </div>
+    </div>
+
+    <div id="message-overlay" class="center-overlay" role="alert">
+      <div class="overlay-card">
+        <h1 id="message-title">Unavailable</h1>
+        <p id="message-body"></p>
+        <button id="message-action-btn" type="button" class="primary-btn" style="display: none">
+          Try Again
+        </button>
+      </div>
+    </div>
+
+    <div id="footer-bar">
+      <a href="/" class="footer-link">Made with Alive</a>
+      <button id="report-open-btn" type="button" class="footer-btn" style="display: none">
+        Report
+      </button>
+    </div>
+
+    <div id="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <div class="overlay-card">
+        <h1 id="report-title">Report experience</h1>
+        <p id="report-desc" style="margin-bottom: 4px">
+          Optionally tell us why you are reporting this content.
+        </p>
+        <form id="report-form">
+          <textarea
+            id="report-reason"
+            maxlength="500"
+            placeholder="Optional reason (max 500 characters)"
+          ></textarea>
+          <p id="report-error" class="report-error" style="display: none"></p>
+          <p id="report-success" class="report-feedback" style="display: none"></p>
+          <div class="modal-actions">
+            <button id="report-cancel-btn" type="button" class="ghost-btn">
+              Close
+            </button>
+            <button id="report-submit-btn" type="submit" class="primary-btn">
+              Submit report
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var POLL_INTERVAL_MS = 45000;
+
+        var video = document.getElementById("ar-video");
+        var startBtn = document.getElementById("start-btn");
+        var soundBtn = document.getElementById("sound-btn");
+        var statusHint = document.getElementById("status-hint");
+        var loadingOverlay = document.getElementById("loading-overlay");
+        var messageOverlay = document.getElementById("message-overlay");
+        var messageTitle = document.getElementById("message-title");
+        var messageBody = document.getElementById("message-body");
+        var messageActionBtn = document.getElementById("message-action-btn");
+        var reportOpenBtn = document.getElementById("report-open-btn");
+        var reportModal = document.getElementById("report-modal");
+        var reportForm = document.getElementById("report-form");
+        var reportReason = document.getElementById("report-reason");
+        var reportError = document.getElementById("report-error");
+        var reportSuccess = document.getElementById("report-success");
+        var reportCancelBtn = document.getElementById("report-cancel-btn");
+        var reportSubmitBtn = document.getElementById("report-submit-btn");
+
+        var shareId = "";
+        var sharePayload = null;
+        var activeSceneEl = null;
+        var isArReady = false;
+        var isTargetFound = false;
+        var pollTimer = null;
+
+        function extractShareId() {
+          var match = window.location.pathname.match(/^\/s\/([^/]+)\/?$/);
+          if (match && match[1]) {
+            return decodeURIComponent(match[1]);
+          }
+          var params = new URLSearchParams(window.location.search);
+          return params.get("shareId") || "";
+        }
+
+        function isInAppBrowser() {
+          var ua = navigator.userAgent || "";
+          return /WhatsApp|FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|BytedanceWebview|musical_ly|Twitter|LinkedInApp/i.test(
+            ua
+          );
+        }
+
+        function hideMainOverlays() {
+          loadingOverlay.style.display = "none";
+          startBtn.style.display = "none";
+          messageOverlay.style.display = "none";
+          statusHint.style.display = "none";
+          soundBtn.style.display = "none";
+        }
+
+        function showMessage(title, body, actionLabel, onAction) {
+          stopCameraStream();
+          hideMainOverlays();
+          messageTitle.textContent = title;
+          messageBody.textContent = body;
+          if (actionLabel) {
+            messageActionBtn.textContent = actionLabel;
+            messageActionBtn.style.display = "inline-flex";
+            messageActionBtn.onclick =
+              onAction ||
+              function () {
+                window.location.reload();
+              };
+          } else {
+            messageActionBtn.style.display = "none";
+            messageActionBtn.onclick = null;
+          }
+          messageOverlay.style.display = "flex";
+        }
+
+        function showClosedState() {
+          showMessage(
+            "Link closed",
+            "This link is closed. Ask the creator to open it.",
+            null,
+            null
+          );
+        }
+
+        function showNotFoundState() {
+          reportOpenBtn.style.display = "none";
+          showMessage(
+            "Link not found",
+            "This link doesn't exist.",
+            null,
+            null
+          );
+        }
+
+        function handleCameraFailure() {
+          if (isInAppBrowser()) {
+            showMessage(
+              "Open in Safari or Chrome",
+              "Open this link in Safari or Chrome",
+              "Try Again",
+              function () {
+                window.location.reload();
+              }
+            );
+            return;
+          }
+
+          var isLocalhost =
+            window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1";
+
+          if (!window.isSecureContext && !isLocalhost) {
+            showMessage(
+              "HTTPS Required",
+              "Camera scanning requires HTTPS. Please open this link with https://.",
+              "Reload",
+              function () {
+                window.location.reload();
+              }
+            );
+            return;
+          }
+
+          showMessage(
+            "Camera Access Needed",
+            "We couldn't start your camera. Please allow camera permission in your browser settings and try again.",
+            "Try Again",
+            function () {
+              window.location.reload();
+            }
+          );
+        }
+
+        function updateStatusHint() {
+          if (!activeSceneEl || messageOverlay.style.display === "flex") {
+            statusHint.style.display = "none";
+            return;
+          }
+          if (!isArReady) {
+            statusHint.textContent = "Starting camera...";
+            statusHint.style.display = "block";
+            return;
+          }
+          if (!isTargetFound) {
+            statusHint.textContent = "Scanning...";
+            statusHint.style.display = "block";
+          } else {
+            statusHint.style.display = "none";
+          }
+        }
+
+        function stopPolling() {
+          if (pollTimer !== null) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+        }
+
+        function stopCameraStream() {
+          stopPolling();
+          try {
+            video.pause();
+          } catch (_) {}
+
+          if (activeSceneEl) {
+            try {
+              var arSystem = activeSceneEl.systems["mindar-image-system"];
+              if (arSystem && typeof arSystem.stop === "function") {
+                arSystem.stop();
+              }
+            } catch (_) {}
+
+            try {
+              if (activeSceneEl.parentNode) {
+                activeSceneEl.parentNode.removeChild(activeSceneEl);
+              }
+            } catch (_) {}
+            activeSceneEl = null;
+          }
+
+          var videos = document.querySelectorAll("video");
+          for (var i = 0; i < videos.length; i++) {
+            var v = videos[i];
+            if (v === video) continue;
+            var stream = v.srcObject;
+            if (stream && typeof stream.getTracks === "function") {
+              var tracks = stream.getTracks();
+              for (var j = 0; j < tracks.length; j++) {
+                tracks[j].stop();
+              }
+              v.srcObject = null;
+            }
+            if (v.parentNode) {
+              v.parentNode.removeChild(v);
+            }
+          }
+
+          isArReady = false;
+          isTargetFound = false;
+        }
+
+        function playSharedVideo() {
+          video.muted = false;
+          video.volume = 1;
+          var playPromise = video.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise
+              .then(function () {
+                soundBtn.style.display = "none";
+              })
+              .catch(function () {
+                soundBtn.style.display = "inline-block";
+              });
+          }
+        }
+
+        function startStatusPolling() {
+          stopPolling();
+          pollTimer = setInterval(async function () {
+            if (!activeSceneEl) return;
+            try {
+              var res = await fetch(
+                "/api/share/" + encodeURIComponent(shareId),
+                { cache: "no-store" }
+              );
+              if (res.status === 404) {
+                showNotFoundState();
+                return;
+              }
+              if (!res.ok) {
+                return;
+              }
+              var data = await res.json().catch(function () {
+                return null;
+              });
+              if (data && data.state === "not_found") {
+                showNotFoundState();
+                return;
+              }
+              if (!data || data.state !== "open") {
+                showClosedState();
+              }
+            } catch (_) {}
+          }, POLL_INTERVAL_MS);
+        }
+
+        function mountAndStartScene(payload) {
+          hideMainOverlays();
+          isArReady = false;
+          isTargetFound = false;
+
+          var sceneEl = document.createElement("a-scene");
+          sceneEl.setAttribute("id", "ar-scene");
+          sceneEl.setAttribute(
+            "mindar-image",
+            "imageTargetSrc: " +
+              payload.trackingUrl +
+              "; autoStart: false; uiScanning: no; uiLoading: no; uiError: no;"
+          );
+          sceneEl.setAttribute("color-space", "sRGB");
+          sceneEl.setAttribute("renderer", "colorManagement: true; alpha: true;");
+          sceneEl.setAttribute("vr-mode-ui", "enabled: false");
+          sceneEl.setAttribute("device-orientation-permission-ui", "enabled: false");
+
+          var cameraEl = document.createElement("a-camera");
+          cameraEl.setAttribute("position", "0 0 0");
+          cameraEl.setAttribute("look-controls", "enabled: false");
+          sceneEl.appendChild(cameraEl);
+
+          var entityEl = document.createElement("a-entity");
+          entityEl.setAttribute("mindar-image-target", "targetIndex: 0");
+
+          var planeEl = document.createElement("a-video");
+          planeEl.setAttribute("src", "#ar-video");
+          planeEl.setAttribute("position", "0 0 0");
+          planeEl.setAttribute("rotation", "0 0 0");
+          planeEl.setAttribute("width", "1");
+          var w = Number(payload.width);
+          var h = Number(payload.height);
+          planeEl.setAttribute("height", w > 0 && h > 0 ? String(h / w) : "1");
+
+          entityEl.appendChild(planeEl);
+          sceneEl.appendChild(entityEl);
+
+          activeSceneEl = sceneEl;
+          updateStatusHint();
+
+          sceneEl.addEventListener("arReady", function () {
+            isArReady = true;
+            updateStatusHint();
+            startStatusPolling();
+          });
+
+          sceneEl.addEventListener("arError", function () {
+            handleCameraFailure();
+          });
+
+          sceneEl.addEventListener(
+            "loaded",
+            function () {
+              entityEl.addEventListener("targetFound", function () {
+                isTargetFound = true;
+                updateStatusHint();
+                playSharedVideo();
+              });
+
+              entityEl.addEventListener("targetLost", function () {
+                isTargetFound = false;
+                try {
+                  video.pause();
+                } catch (_) {}
+                soundBtn.style.display = "none";
+                updateStatusHint();
+              });
+
+              var arSystem = sceneEl.systems["mindar-image-system"];
+              if (!arSystem) {
+                handleCameraFailure();
+                return;
+              }
+
+              try {
+                var maybePromise = arSystem.start();
+                if (maybePromise && typeof maybePromise.catch === "function") {
+                  maybePromise.catch(handleCameraFailure);
+                }
+              } catch (_) {
+                handleCameraFailure();
+              }
+            },
+            { once: true }
+          );
+
+          document.body.appendChild(sceneEl);
+        }
+
+        async function initSharePage() {
+          shareId = extractShareId();
+          if (!shareId) {
+            showNotFoundState();
+            return;
+          }
+
+          try {
+            var res = await fetch(
+              "/api/share/" + encodeURIComponent(shareId),
+              { cache: "no-store" }
+            );
+            var data = await res.json().catch(function () {
+              return {};
+            });
+
+            if (res.status === 404 || data.state === "not_found") {
+              showNotFoundState();
+              return;
+            }
+
+            if (data.state === "closed") {
+              reportOpenBtn.style.display = "inline-block";
+              showClosedState();
+              return;
+            }
+
+            if (res.ok && data.state === "open") {
+              sharePayload = data;
+              video.muted = false;
+              video.volume = 1;
+              video.src = data.videoUrl;
+              video.load();
+
+              hideMainOverlays();
+              reportOpenBtn.style.display = "inline-block";
+              startBtn.style.display = "flex";
+              return;
+            }
+
+            showMessage(
+              "Unable to load",
+              data.error || "Could not load this AR experience. Please try again.",
+              "Try Again",
+              function () {
+                window.location.reload();
+              }
+            );
+          } catch (_) {
+            showMessage(
+              "Network error",
+              "Could not reach Alive right now. Please check your connection and try again.",
+              "Try Again",
+              function () {
+                window.location.reload();
+              }
+            );
+          }
+        }
+
+        startBtn.addEventListener("click", async function () {
+          if (startBtn.disabled || !sharePayload) return;
+
+          var isLocalhost =
+            window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1";
+          if (!window.isSecureContext && !isLocalhost) {
+            handleCameraFailure();
+            return;
+          }
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            handleCameraFailure();
+            return;
+          }
+
+          startBtn.disabled = true;
+
+          // Unlock video playback with sound inside user tap gesture
+          try {
+            video.muted = false;
+            video.volume = 1;
+            await video.play();
+            video.pause();
+            video.currentTime = 0;
+          } catch (_) {}
+
+          mountAndStartScene(sharePayload);
+        });
+
+        soundBtn.addEventListener("click", function () {
+          playSharedVideo();
+        });
+
+        reportOpenBtn.addEventListener("click", function () {
+          reportError.style.display = "none";
+          reportSuccess.style.display = "none";
+          reportReason.style.display = "block";
+          reportSubmitBtn.style.display = "inline-flex";
+          reportModal.style.display = "flex";
+        });
+
+        reportCancelBtn.addEventListener("click", function () {
+          reportModal.style.display = "none";
+        });
+
+        reportForm.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          reportError.style.display = "none";
+          reportSuccess.style.display = "none";
+          reportSubmitBtn.disabled = true;
+
+          try {
+            var res = await fetch(
+              "/api/share/" + encodeURIComponent(shareId) + "/report",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  reason: reportReason.value.trim(),
+                }),
+              }
+            );
+            var data = await res.json().catch(function () {
+              return {};
+            });
+            if (!res.ok) {
+              reportError.textContent =
+                data.error || "Could not submit report. Please try again.";
+              reportError.style.display = "block";
+              return;
+            }
+            reportReason.value = "";
+            reportReason.style.display = "none";
+            reportSubmitBtn.style.display = "none";
+            reportSuccess.textContent =
+              data.message || "Thanks, we'll review it.";
+            reportSuccess.style.display = "block";
+          } catch (_) {
+            reportError.textContent =
+              "Network error while submitting report. Please try again.";
+            reportError.style.display = "block";
+          } finally {
+            reportSubmitBtn.disabled = false;
+          }
+        });
+
+        window.addEventListener("pagehide", stopCameraStream);
+        window.addEventListener("beforeunload", stopCameraStream);
+
+        void initSharePage();
+      })();
+    </script>
+  </body>
+</html>

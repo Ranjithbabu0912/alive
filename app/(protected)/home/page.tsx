@@ -190,8 +190,14 @@ async function AuthenticatedHome() {
                         <h2 className="truncate text-sm font-semibold text-zinc-950 dark:text-zinc-50">
                           {exp.title}
                         </h2>
-                        <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                          Ready
+                        <span
+                          className={
+                            exp.is_open
+                              ? "shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                              : "shrink-0 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                          }
+                        >
+                          {exp.is_open ? "Open" : "Closed"}
                         </span>
                       </div>
                     </Link>

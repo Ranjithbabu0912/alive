@@ -9,6 +9,8 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
+const ALLOWED_PATCH_KEYS = new Set(["title", "is_open"]);
+
 export async function PATCH(request: Request, context: RouteContext) {
   const auth = await requireApiUser();
   if (!auth.ok) {
@@ -23,9 +25,9 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  let body: Record<string, unknown>;
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json(
       { error: "Invalid request body." },
@@ -33,31 +35,92 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  const titleCheck = validateTitle(body.title);
-  if (!titleCheck.ok) {
-    return NextResponse.json({ error: titleCheck.error }, { status: 400 });
+  if (
+    typeof rawBody !== "object" ||
+    rawBody === null ||
+    Array.isArray(rawBody)
+  ) {
+    return NextResponse.json(
+      { error: "Invalid request body." },
+      { status: 400 },
+    );
   }
 
-  const { supabase } = auth;
+  const body = rawBody as Record<string, unknown>;
+  const keys = Object.keys(body);
 
-  const { data: updated, error } = await supabase
+  if (keys.length === 0) {
+    return NextResponse.json(
+      { error: "No valid fields provided." },
+      { status: 400 },
+    );
+  }
+
+  for (const key of keys) {
+    if (!ALLOWED_PATCH_KEYS.has(key)) {
+      return NextResponse.json(
+        { error: `Field "${key}" cannot be updated.` },
+        { status: 400 },
+      );
+    }
+  }
+
+  const updates: { title?: string; is_open?: boolean } = {};
+
+  if ("title" in body) {
+    const titleCheck = validateTitle(body.title);
+    if (!titleCheck.ok) {
+      return NextResponse.json({ error: titleCheck.error }, { status: 400 });
+    }
+    updates.title = titleCheck.title;
+  }
+
+  if ("is_open" in body) {
+    if (typeof body.is_open !== "boolean") {
+      return NextResponse.json(
+        { error: "is_open must be a boolean." },
+        { status: 400 },
+      );
+    }
+    updates.is_open = body.is_open;
+  }
+
+  const { supabase, user } = auth;
+
+  const { data: existing, error: fetchError } = await supabase
     .from("experiences")
-    .update({ title: titleCheck.title })
-    .eq("id", id)
     .select("*")
+    .eq("id", id)
     .maybeSingle();
 
-  if (error) {
+  if (fetchError) {
     return NextResponse.json(
-      { error: "Could not rename experience. Please try again." },
+      { error: "Could not load experience." },
       { status: 500 },
     );
   }
 
-  if (!updated) {
+  if (
+    !existing ||
+    !verifyRowOwnership(existing as Record<string, unknown>, user.id)
+  ) {
     return NextResponse.json(
       { error: "Experience not found." },
       { status: 404 },
+    );
+  }
+
+  const { data: updated, error } = await supabase
+    .from("experiences")
+    .update(updates)
+    .eq("id", id)
+    .select("*")
+    .maybeSingle();
+
+  if (error || !updated) {
+    return NextResponse.json(
+      { error: "Could not update experience. Please try again." },
+      { status: 500 },
     );
   }
 

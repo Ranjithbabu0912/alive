@@ -26,6 +26,8 @@ export type ExperienceRow = {
   video_width: number | null;
   video_height: number | null;
   status: string;
+  share_id?: string | null;
+  is_open?: boolean;
   created_at?: string;
 };
 
