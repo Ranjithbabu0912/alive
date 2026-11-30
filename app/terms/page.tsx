@@ -34,7 +34,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Operator: [OPERATOR NAME] &middot; Jurisdiction: [COUNTRY / STATE]
+            Operator: [Ranjith Babu] &middot; Jurisdiction: [TAMIL NADU / INDIA]
           </p>
         </div>
 
@@ -114,8 +114,10 @@ export default function TermsPage() {
             </h2>
             <p>
               Questions about these terms can be sent to{" "}
-              <span className="font-mono font-medium">YOUR-EMAIL-HERE</span>{" "}
-              ([MAILING ADDRESS]).
+              <span className="font-mono font-medium">
+                Ranjithbabu.dev@gmail.com
+              </span>{" "}
+              ([Ranjithbabu.dev@gmail.com]).
             </p>
           </section>
         </div>

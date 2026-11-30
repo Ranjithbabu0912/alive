@@ -43,7 +43,7 @@ export default function ContactPage() {
               Email
             </p>
             <p className="mt-1 font-mono font-medium text-zinc-950 dark:text-zinc-50">
-              YOUR-EMAIL-HERE
+              Ranjithbabu.dev@gmail.com
             </p>
           </div>
           <div>
@@ -51,7 +51,7 @@ export default function ContactPage() {
               Operator
             </p>
             <p className="mt-1 text-zinc-700 dark:text-zinc-300">
-              [OPERATOR NAME] &middot; [MAILING ADDRESS]
+              [Ranjith Babu] &middot; [Ranjithbabu.dev@gmail.com]
             </p>
           </div>
         </section>
