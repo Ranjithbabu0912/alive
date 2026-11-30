@@ -1,8 +1,55 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
+import { createServiceClient } from "@/utils/supabase/service";
 import { logoutAction } from "@/app/auth/actions";
+import {
+  MAX_FREE_UPLOADS,
+  SIGNED_READ_TTL_SECONDS,
+  STORAGE_BUCKETS,
+  verifyRowOwnership,
+  type ExperienceRow,
+} from "@/lib/experiences";
+import { DeleteExperienceButton } from "@/app/_components/DeleteExperienceButton";
+
+type ExperienceCardData = ExperienceRow & {
+  thumbnailUrl: string | null;
+};
+
+async function loadExperiencesWithThumbnails(
+  rows: ExperienceRow[],
+): Promise<ExperienceCardData[]> {
+  const rowsWithImages = rows.filter((row) => Boolean(row.image_path));
+  if (rowsWithImages.length === 0) {
+    return rows.map((row) => ({ ...row, thumbnailUrl: null }));
+  }
+
+  const urlMap = new Map<string, string>();
+  try {
+    const service = createServiceClient();
+    const paths = rowsWithImages.map((r) => r.image_path as string);
+    const { data } = await service.storage
+      .from(STORAGE_BUCKETS.images)
+      .createSignedUrls(paths, SIGNED_READ_TTL_SECONDS);
+
+    if (data) {
+      for (const item of data) {
+        if (item.path && item.signedUrl) {
+          urlMap.set(item.path, item.signedUrl);
+        }
+      }
+    }
+  } catch (err) {
+    console.error("Could not generate thumbnail signed URLs:", err);
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    thumbnailUrl: row.image_path ? (urlMap.get(row.image_path) ?? null) : null,
+  }));
+}
 
 async function AuthenticatedHome() {
   await connection();
@@ -15,28 +62,176 @@ async function AuthenticatedHome() {
     redirect("/login");
   }
 
+  let { data: rawRows, error: fetchError } = await supabase
+    .from("experiences")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (fetchError && fetchError.code === "PGRST204") {
+    const fallback = await supabase.from("experiences").select("*");
+    rawRows = fallback.data;
+    fetchError = fallback.error;
+  }
+
+  const experiences = rawRows
+    ? (rawRows as ExperienceRow[]).filter((row) =>
+        verifyRowOwnership(row as unknown as Record<string, unknown>, user.id),
+      )
+    : [];
+  const cards = await loadExperiencesWithThumbnails(experiences);
+  const usedCount = cards.length;
+  const limitReached = usedCount >= MAX_FREE_UPLOADS;
+
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-5 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Alive
-          </p>
-          <h1 className="text-xl font-semibold tracking-tight break-all">
-            Welcome, {user.email}
-          </h1>
+    <div className="flex flex-1 flex-col">
+      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-lg font-semibold tracking-tight">Alive</p>
+            <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+              {user.email}
+            </p>
+          </div>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              Log out
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-6">
+        <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">
+              {usedCount} of {MAX_FREE_UPLOADS} used
+            </p>
+            {limitReached ? (
+              <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                You&apos;ve used your 5 free uploads
+              </p>
+            ) : (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Upload an image target and MP4 video to create an AR experience.
+              </p>
+            )}
+          </div>
+
+          {limitReached ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex h-10 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-zinc-200 px-4 text-sm font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500"
+            >
+              Add
+            </button>
+          ) : (
+            <Link
+              href="/upload"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            >
+              Add
+            </Link>
+          )}
         </div>
 
-        <form action={logoutAction}>
-          <button
-            type="submit"
-            className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-zinc-200 bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:border-zinc-700 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+        {fetchError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
           >
-            Log out
-          </button>
-        </form>
-      </div>
-    </main>
+            Could not load your library. Please refresh the page.
+          </div>
+        )}
+
+        {cards.length === 0 && !fetchError ? (
+          <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
+            <h2 className="text-base font-semibold">No experiences yet</h2>
+            <p className="mt-1 max-w-xs text-sm text-zinc-500 dark:text-zinc-400">
+              Tap Add to pair a printed image with a video and bring it to life.
+            </p>
+            <Link
+              href="/upload"
+              className="mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            >
+              Add your first experience
+            </Link>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {cards.map((exp) => {
+              const isReady = exp.status === "ready";
+
+              return (
+                <li
+                  key={exp.id}
+                  className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  {isReady ? (
+                    <Link href={`/experience/${exp.id}`} className="block group">
+                      <div className="aspect-video w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+                        {exp.thumbnailUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={exp.thumbnailUrl}
+                            alt={exp.title}
+                            className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-xs text-zinc-400">
+                            No preview
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-3 p-4">
+                        <h2 className="truncate text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                          {exp.title}
+                        </h2>
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                          Ready
+                        </span>
+                      </div>
+                    </Link>
+                  ) : (
+                    <div>
+                      <div className="flex aspect-video w-full items-center justify-center bg-zinc-100 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                        {exp.thumbnailUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={exp.thumbnailUrl}
+                            alt={exp.title}
+                            className="h-full w-full object-cover opacity-60"
+                          />
+                        ) : (
+                          "Incomplete upload"
+                        )}
+                      </div>
+                      <div className="flex items-start justify-between gap-3 p-4">
+                        <div className="min-w-0 space-y-1">
+                          <h2 className="truncate text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                            {exp.title}
+                          </h2>
+                          <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                            Upload didn&apos;t finish
+                          </p>
+                        </div>
+                        <DeleteExperienceButton
+                          experienceId={exp.id}
+                          title={exp.title}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </main>
+    </div>
   );
 }
 
@@ -45,7 +240,7 @@ export default function HomePage() {
     <Suspense
       fallback={
         <main className="flex flex-1 items-center justify-center px-5 py-12">
-          <p className="text-sm text-zinc-500">Loading...</p>
+          <p className="text-sm text-zinc-500">Loading library...</p>
         </main>
       }
     >

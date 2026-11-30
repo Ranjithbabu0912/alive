@@ -1,0 +1,278 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  MAX_TITLE_LENGTH,
+  validateTitle,
+  type ExperienceRow,
+} from "@/lib/experiences";
+
+type ExperienceDetailClientProps = {
+  experience: ExperienceRow;
+  imageUrl: string | null;
+  videoUrl: string | null;
+};
+
+export function ExperienceDetailClient({
+  experience,
+  imageUrl,
+  videoUrl,
+}: ExperienceDetailClientProps) {
+  const router = useRouter();
+  const [title, setTitle] = useState(experience.title);
+  const [savedTitle, setSavedTitle] = useState(experience.title);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [renameSuccess, setRenameSuccess] = useState<string | null>(null);
+  const [isRenaming, setIsRenaming] = useState(false);
+
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  async function handleRename(e: React.FormEvent) {
+    e.preventDefault();
+    setRenameError(null);
+    setRenameSuccess(null);
+
+    const check = validateTitle(title);
+    if (!check.ok) {
+      setRenameError(check.error);
+      return;
+    }
+
+    setIsRenaming(true);
+    try {
+      const res = await fetch(`/api/experiences/${experience.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: check.title }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        experience?: ExperienceRow;
+      };
+      if (!res.ok) {
+        setRenameError(data.error ?? "Could not rename experience.");
+        return;
+      }
+      const nextTitle = data.experience?.title ?? check.title;
+      setTitle(nextTitle);
+      setSavedTitle(nextTitle);
+      setRenameSuccess("Title updated.");
+      router.refresh();
+    } catch {
+      setRenameError("Network error while renaming. Please try again.");
+    } finally {
+      setIsRenaming(false);
+    }
+  }
+
+  async function handleDelete() {
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/experiences/${experience.id}`, {
+        method: "DELETE",
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setDeleteError(data.error ?? "Could not delete experience.");
+        setIsDeleting(false);
+        return;
+      }
+      router.push("/home");
+      router.refresh();
+    } catch {
+      setDeleteError("Network error while deleting. Please try again.");
+      setIsDeleting(false);
+    }
+  }
+
+  const isPendingUpload = experience.status !== "ready";
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4">
+          <Link
+            href="/home"
+            className="text-sm font-medium text-zinc-600 transition hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            &larr; Back to library
+          </Link>
+          <span className="text-sm font-semibold tracking-tight">Alive</span>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight break-words">
+            {savedTitle}
+          </h1>
+          <span
+            className={
+              isPendingUpload
+                ? "rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                : "rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+            }
+          >
+            {isPendingUpload ? "Upload didn't finish" : "Ready"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="border-b border-zinc-200 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+              Target image
+            </div>
+            <div className="flex aspect-video items-center justify-center bg-zinc-100 dark:bg-zinc-950">
+              {imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={imageUrl}
+                  alt={savedTitle}
+                  className="max-h-full w-full object-contain"
+                />
+              ) : (
+                <p className="text-xs text-zinc-500">Image unavailable</p>
+              )}
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="border-b border-zinc-200 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+              Overlay video
+            </div>
+            <div className="flex aspect-video items-center justify-center bg-black">
+              {videoUrl ? (
+                <video
+                  src={videoUrl}
+                  controls
+                  playsInline
+                  className="max-h-full w-full"
+                />
+              ) : (
+                <p className="text-xs text-zinc-400">Video unavailable</p>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <h2 className="text-sm font-semibold">Rename experience</h2>
+          <form
+            onSubmit={handleRename}
+            className="mt-3 flex flex-col gap-3 sm:flex-row"
+          >
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={MAX_TITLE_LENGTH}
+              required
+              aria-label="Experience title"
+              className="h-11 flex-1 rounded-xl border border-zinc-300 bg-white px-3.5 text-base text-zinc-950 outline-none transition focus:border-zinc-950 focus:ring-2 focus:ring-zinc-950/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50 dark:focus:border-zinc-300 dark:focus:ring-zinc-300/15"
+            />
+            <button
+              type="submit"
+              disabled={isRenaming || title.trim() === savedTitle}
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-zinc-950 px-5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            >
+              {isRenaming ? "Saving..." : "Save name"}
+            </button>
+          </form>
+          {renameError && (
+            <p
+              role="alert"
+              className="mt-2 text-xs text-red-600 dark:text-red-400"
+            >
+              {renameError}
+            </p>
+          )}
+          {renameSuccess && (
+            <p
+              role="status"
+              className="mt-2 text-xs text-emerald-700 dark:text-emerald-300"
+            >
+              {renameSuccess}
+            </p>
+          )}
+        </section>
+
+        <section className="flex flex-col justify-between gap-3 rounded-2xl border border-red-200 bg-red-50/60 p-5 sm:flex-row sm:items-center dark:border-red-900/50 dark:bg-red-950/20">
+          <div>
+            <h2 className="text-sm font-semibold text-red-900 dark:text-red-200">
+              Delete experience
+            </h2>
+            <p className="text-xs text-red-700 dark:text-red-300">
+              Permanently removes this experience and its uploaded files.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError(null);
+              setShowConfirm(true);
+            }}
+            className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700"
+          >
+            Delete
+          </button>
+        </section>
+      </main>
+
+      {showConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-5"
+        >
+          <div className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="space-y-1.5">
+              <h2
+                id="delete-dialog-title"
+                className="text-lg font-semibold tracking-tight"
+              >
+                Delete &ldquo;{savedTitle}&rdquo;?
+              </h2>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                This will delete the image, video, and tracking target permanently.
+              </p>
+            </div>
+
+            {deleteError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
+              >
+                {deleteError}
+              </p>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setShowConfirm(false)}
+                className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleDelete}
+                className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+              >
+                {isDeleting ? "Deleting..." : "Confirm delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
