@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   buildExperiencePaths,
+  isValidUuid,
   MAX_IMAGE_BYTES,
   MAX_VIDEO_BYTES,
   normalizeImageExt,
@@ -21,11 +22,8 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  if (!id) {
-    return NextResponse.json(
-      { error: "Missing experience id." },
-      { status: 400 },
-    );
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid id." }, { status: 400 });
   }
 
   let body: Record<string, unknown>;
@@ -68,8 +66,15 @@ export async function POST(request: Request, context: RouteContext) {
     .eq("id", id)
     .maybeSingle();
 
+  if (fetchError) {
+    console.error("POST /api/experiences/[id]/finalize fetch error:", fetchError);
+    return NextResponse.json(
+      { error: "Could not load experience." },
+      { status: 500 },
+    );
+  }
+
   if (
-    fetchError ||
     !existing ||
     !verifyRowOwnership(existing as Record<string, unknown>, user.id)
   ) {
@@ -184,10 +189,18 @@ export async function POST(request: Request, context: RouteContext) {
     .select("*")
     .maybeSingle();
 
-  if (updateError || !updated) {
+  if (updateError) {
+    console.error("POST /api/experiences/[id]/finalize update error:", updateError);
     return NextResponse.json(
       { error: "Could not finish saving your experience. Please try again." },
       { status: 500 },
+    );
+  }
+
+  if (!updated) {
+    return NextResponse.json(
+      { error: "Experience not found." },
+      { status: 404 },
     );
   }
 

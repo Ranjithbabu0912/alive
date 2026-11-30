@@ -1,5 +1,9 @@
 import { type SupabaseClient } from "@supabase/supabase-js";
-import { verifyRowOwnership, type ExperienceRow } from "@/lib/experiences";
+import {
+  isValidUuid,
+  verifyRowOwnership,
+  type ExperienceRow,
+} from "@/lib/experiences";
 
 export const SIGNED_SCAN_TTL_SECONDS = 3600;
 
@@ -25,7 +29,7 @@ export function parseIdsFromBody(body: Record<string, unknown>): string[] | null
   }
   const ids: string[] = [];
   for (const item of body.ids) {
-    if (typeof item !== "string" || item.trim().length === 0) {
+    if (!isValidUuid(item)) {
       return null;
     }
     ids.push(item);

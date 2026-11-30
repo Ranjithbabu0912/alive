@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const ids = parseIdsFromBody(body);
   if (!ids) {
     return NextResponse.json(
-      { error: "Invalid experience list." },
+      { error: "Invalid id." },
       { status: 400 },
     );
   }

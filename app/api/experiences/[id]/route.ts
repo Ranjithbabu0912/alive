@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { validateTitle, verifyRowOwnership } from "@/lib/experiences";
+import {
+  isValidUuid,
+  validateTitle,
+  verifyRowOwnership,
+} from "@/lib/experiences";
 import {
   removeExperienceFiles,
   requireApiUser,
@@ -18,11 +22,8 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  if (!id) {
-    return NextResponse.json(
-      { error: "Missing experience id." },
-      { status: 400 },
-    );
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid id." }, { status: 400 });
   }
 
   let rawBody: unknown;
@@ -94,6 +95,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     .maybeSingle();
 
   if (fetchError) {
+    console.error("PATCH /api/experiences/[id] fetch error:", fetchError);
     return NextResponse.json(
       { error: "Could not load experience." },
       { status: 500 },
@@ -117,10 +119,18 @@ export async function PATCH(request: Request, context: RouteContext) {
     .select("*")
     .maybeSingle();
 
-  if (error || !updated) {
+  if (error) {
+    console.error("PATCH /api/experiences/[id] update error:", error);
     return NextResponse.json(
       { error: "Could not update experience. Please try again." },
       { status: 500 },
+    );
+  }
+
+  if (!updated) {
+    return NextResponse.json(
+      { error: "Experience not found." },
+      { status: 404 },
     );
   }
 
@@ -134,11 +144,8 @@ export async function DELETE(_request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  if (!id) {
-    return NextResponse.json(
-      { error: "Missing experience id." },
-      { status: 400 },
-    );
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid id." }, { status: 400 });
   }
 
   const { supabase, user } = auth;
@@ -150,6 +157,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     .maybeSingle();
 
   if (fetchError) {
+    console.error("DELETE /api/experiences/[id] fetch error:", fetchError);
     return NextResponse.json(
       { error: "Could not load experience." },
       { status: 500 },
@@ -182,6 +190,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     .eq("id", id);
 
   if (deleteError) {
+    console.error("DELETE /api/experiences/[id] delete error:", deleteError);
     return NextResponse.json(
       { error: "Could not delete experience. Please try again." },
       { status: 500 },
