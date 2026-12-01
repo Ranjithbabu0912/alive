@@ -12,6 +12,8 @@ type RazorpayWebhookPayload = {
         id?: string;
         order_id?: string | null;
         amount?: number;
+        amount_refunded?: number;
+        refund_status?: string | null;
         currency?: string;
       };
     };
@@ -26,6 +28,8 @@ type RazorpayWebhookPayload = {
       entity?: {
         id?: string;
         payment_id?: string;
+        amount?: number;
+        currency?: string;
         status?: string;
       };
     };
@@ -169,17 +173,141 @@ export async function POST(request: Request) {
 
     if (eventType === "refund.processed" || eventType === "refund.created") {
       let orderId = paymentEntity?.order_id ?? null;
+      const refundPaymentId = refundEntity?.payment_id ?? paymentEntity?.id ?? null;
 
-      if (!orderId && refundEntity?.payment_id) {
-        const { data: byPayment } = await service
+      type RefundPurchaseRow = {
+        provider_order_id: string;
+        provider_payment_id: string | null;
+        amount_paise: number;
+        currency: string | null;
+        status: string;
+      };
+
+      let purchase: RefundPurchaseRow | null = null;
+      let lookupError: { message?: string } | null = null;
+
+      if (orderId) {
+        const res = await service
           .from("purchases")
-          .select("provider_order_id")
-          .eq("provider_payment_id", refundEntity.payment_id)
+          .select(
+            "provider_order_id, provider_payment_id, amount_paise, currency, status",
+          )
+          .eq("provider_order_id", orderId)
           .maybeSingle();
-        orderId = byPayment?.provider_order_id ?? null;
+        purchase = res.data as RefundPurchaseRow | null;
+        lookupError = res.error;
+      } else if (refundPaymentId) {
+        const res = await service
+          .from("purchases")
+          .select(
+            "provider_order_id, provider_payment_id, amount_paise, currency, status",
+          )
+          .eq("provider_payment_id", refundPaymentId)
+          .maybeSingle();
+        purchase = res.data as RefundPurchaseRow | null;
+        lookupError = res.error;
+        orderId = purchase?.provider_order_id ?? null;
+      } else {
+        console.warn(
+          "Webhook refund missing order_id and payment_id; ignoring:",
+          {
+            eventType,
+            refundId: refundEntity?.id ?? null,
+          },
+        );
+        return NextResponse.json({ ok: true });
       }
 
-      if (!orderId) {
+      if (lookupError) {
+        console.error("Webhook refund purchase lookup error:", lookupError);
+        return NextResponse.json({ ok: true });
+      }
+
+      if (!purchase || !orderId) {
+        return NextResponse.json({ ok: true });
+      }
+
+      const paymentId =
+        paymentEntity?.id ??
+        refundEntity?.payment_id ??
+        purchase.provider_payment_id ??
+        null;
+
+      const payloadPaymentAmount =
+        typeof paymentEntity?.amount === "number" &&
+        Number.isFinite(paymentEntity.amount)
+          ? paymentEntity.amount
+          : null;
+      const payloadRefundedTotal =
+        typeof paymentEntity?.amount_refunded === "number" &&
+        Number.isFinite(paymentEntity.amount_refunded) &&
+        paymentEntity.amount_refunded >= 0
+          ? paymentEntity.amount_refunded
+          : null;
+
+      if (payloadPaymentAmount === null || payloadRefundedTotal === null) {
+        console.warn(
+          "Webhook refund payload missing payment amount or amount_refunded; ignoring:",
+          {
+            eventType,
+            orderId,
+            paymentId,
+            refundId: refundEntity?.id ?? null,
+          },
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      const storedAmountPaise = Number(purchase.amount_paise);
+      const expectedCurrency = String(
+        purchase.currency ?? "INR",
+      ).toUpperCase();
+      const payloadCurrency = String(
+        paymentEntity?.currency ?? refundEntity?.currency ?? "",
+      ).toUpperCase();
+
+      if (
+        (payloadCurrency && payloadCurrency !== expectedCurrency) ||
+        payloadPaymentAmount !== storedAmountPaise
+      ) {
+        console.warn("Webhook refund amount/currency mismatch; ignoring:", {
+          eventType,
+          orderId,
+          paymentId,
+          payloadPaymentAmount,
+          storedAmountPaise,
+          payloadCurrency,
+          expectedCurrency,
+        });
+        return NextResponse.json({ ok: true });
+      }
+
+      const refundStatus =
+        typeof paymentEntity?.refund_status === "string"
+          ? paymentEntity.refund_status.trim().toLowerCase()
+          : null;
+
+      const isFullRefund =
+        payloadRefundedTotal >= storedAmountPaise &&
+        (refundStatus === "full" || refundStatus === null);
+
+      if (!isFullRefund) {
+        console.warn(
+          "Webhook partial refund received; no slots reversed:",
+          {
+            eventType,
+            orderId,
+            paymentId,
+            refundId: refundEntity?.id ?? null,
+            refundAmountPaise:
+              typeof refundEntity?.amount === "number"
+                ? refundEntity.amount
+                : null,
+            refundedAmountPaise: payloadRefundedTotal,
+            totalAmountPaise: storedAmountPaise,
+            refundStatus,
+          },
+        );
         return NextResponse.json({ ok: true });
       }
 
