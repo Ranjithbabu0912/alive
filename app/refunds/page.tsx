@@ -1,16 +1,27 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandLogo } from "@/app/_components/BrandLogo";
 import { SiteFooter } from "@/app/_components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: "Refund Policy",
+  description:
+    "Refund Policy for one-time Alive WebAR experience pack purchases.",
+  alternates: {
+    canonical: "/refunds",
+  },
+};
 
 export default function RefundsPage() {
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 py-4">
-          <Link
-            href="/"
-            className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
-          >
-            Alive
+          <Link href="/" className="inline-flex items-center">
+            <BrandLogo
+              size={24}
+              wordmarkClassName="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
+            />
           </Link>
           <Link
             href="/login"

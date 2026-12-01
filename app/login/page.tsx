@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { AuthForm } from "@/app/_components/AuthForm";
+
+export const metadata: Metadata = {
+  title: "Log in",
+  description:
+    "Log in to Alive to upload target images, manage AR scenes, and open your personal WebAR scanner.",
+  alternates: {
+    canonical: "/login",
+  },
+};
 
 type LoginPageProps = {
   searchParams: Promise<{ error?: string; next?: string }>;

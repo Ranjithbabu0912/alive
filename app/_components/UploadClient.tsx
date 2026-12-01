@@ -15,6 +15,7 @@ import {
   type ImageExt,
 } from "@/lib/experiences";
 import { compileImageToMindBlob } from "@/lib/mindar-compiler";
+import { BrandLogo } from "@/app/_components/BrandLogo";
 
 type SignedUploadTarget = {
   bucket: string;
@@ -562,7 +563,7 @@ export function UploadClient({ used, capacity }: UploadClientProps) {
           >
             &larr; Back to library
           </Link>
-          <span className="text-sm font-semibold tracking-tight">Alive</span>
+          <BrandLogo size={22} />
         </div>
       </header>
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -11,6 +12,14 @@ import {
   type ExperienceRow,
 } from "@/lib/experiences";
 import { ExperienceDetailClient } from "@/app/_components/ExperienceDetailClient";
+
+export const metadata: Metadata = {
+  title: "Experience Details",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 type ExperiencePageProps = {
   params: Promise<{ id: string }>;

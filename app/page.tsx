@@ -1,5 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandLogo } from "@/app/_components/BrandLogo";
 import { SiteFooter } from "@/app/_components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "Alive — Bring Printed Photos to Life in WebAR",
+  },
+  description:
+    "Turn printed photos, cards, and artwork into interactive WebAR video experiences directly in the mobile browser—no app download required.",
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export default function LandingPage() {
   return (
@@ -7,6 +20,9 @@ export default function LandingPage() {
       <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
         <div className="w-full max-w-sm space-y-8 text-center">
           <div className="space-y-3">
+            <div className="flex justify-center">
+              <BrandLogo size={44} showWordmark={false} />
+            </div>
             <div className="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white px-3.5 py-1 text-xs font-medium tracking-wide text-zinc-600 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
               WebAR Studio
             </div>

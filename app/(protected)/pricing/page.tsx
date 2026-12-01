@@ -1,9 +1,20 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { formatPaiseAsRupees } from "@/lib/experiences";
+import { BrandLogo } from "@/app/_components/BrandLogo";
 import { SiteFooter } from "@/app/_components/SiteFooter";
+
+export const metadata: Metadata = {
+  title: "Pricing",
+  description:
+    "View Alive WebAR experience packs and one-time pricing. Start with 1 free experience and add permanent, stackable slots anytime.",
+  alternates: {
+    canonical: "/pricing",
+  },
+};
 import {
   PricingClient,
   type PricingPackCardData,
@@ -50,11 +61,11 @@ function PublicPricingView({ packs }: { packs: PackRecord[] }) {
     <div className="flex flex-1 flex-col">
       <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4">
-          <Link
-            href="/"
-            className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
-          >
-            Alive
+          <Link href="/" className="inline-flex items-center">
+            <BrandLogo
+              size={24}
+              wordmarkClassName="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
+            />
           </Link>
           <Link
             href="/login?next=/pricing"
@@ -176,7 +187,7 @@ async function PricingContent() {
           >
             &larr; Back to library
           </Link>
-          <span className="text-sm font-semibold tracking-tight">Alive</span>
+          <BrandLogo size={22} />
         </div>
       </header>
 

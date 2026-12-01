@@ -12,9 +12,47 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_URL = "https://alive-ar.vercel.app";
+const DEFAULT_TITLE = "Alive — Bring Printed Photos to Life in WebAR";
+const DEFAULT_DESCRIPTION =
+  "Turn printed photos, cards, and artwork into interactive WebAR video experiences directly in the mobile browser—no app download required.";
+
 export const metadata: Metadata = {
-  title: "Alive",
-  description: "Bring printed photos and artwork to life with AR.",
+  metadataBase: new URL(SITE_URL),
+  applicationName: "Alive",
+  title: {
+    default: DEFAULT_TITLE,
+    template: "%s | Alive",
+  },
+  description: DEFAULT_DESCRIPTION,
+  keywords: [
+    "Alive",
+    "WebAR",
+    "augmented reality photos",
+    "AR video card",
+    "photo to video AR",
+    "MindAR",
+    "browser AR",
+    "QR code AR",
+  ],
+  authors: [{ name: "Ranjith", url: SITE_URL }],
+  creator: "Ranjith",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: "/",
+    siteName: "Alive",
+    locale: "en_IN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -10,7 +11,16 @@ import {
   listPacks,
   type UserCapacity,
 } from "@/lib/plan-server";
+import { BrandLogo } from "@/app/_components/BrandLogo";
 import { DeleteAccountClient } from "@/app/_components/DeleteAccountClient";
+
+export const metadata: Metadata = {
+  title: "Account",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 type PurchaseHistoryRow = {
   id: string;
@@ -132,7 +142,7 @@ async function AuthenticatedAccount() {
           >
             &larr; Back to library
           </Link>
-          <span className="text-sm font-semibold tracking-tight">Alive</span>
+          <BrandLogo size={22} />
         </div>
       </header>
 

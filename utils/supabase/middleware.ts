@@ -17,6 +17,13 @@ const PUBLIC_PREFIXES = [
   "/privacy",
   "/contact",
   "/pricing",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/manifest.webmanifest",
+  "/opengraph-image",
+  "/twitter-image",
+  "/apple-icon",
+  "/icon",
 ];
 
 function isPublicPath(pathname: string): boolean {

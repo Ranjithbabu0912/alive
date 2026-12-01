@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { AuthForm } from "@/app/_components/AuthForm";
+
+export const metadata: Metadata = {
+  title: "Sign up",
+  description:
+    "Create an Alive account to turn printed photos and artwork into WebAR video experiences.",
+  alternates: {
+    canonical: "/signup",
+  },
+};
 
 async function SignupGate() {
   await connection();

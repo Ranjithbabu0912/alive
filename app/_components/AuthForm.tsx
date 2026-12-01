@@ -7,6 +7,7 @@ import {
   signupAction,
   type AuthActionState,
 } from "@/app/auth/actions";
+import { BrandLogo } from "@/app/_components/BrandLogo";
 import { SiteFooter } from "@/app/_components/SiteFooter";
 
 type AuthFormProps = {
@@ -31,9 +32,12 @@ export function AuthForm({ mode, initialError, nextPath }: AuthFormProps) {
         <div className="space-y-2 text-center">
           <Link
             href="/"
-            className="inline-block text-xl font-semibold tracking-tight"
+            className="inline-flex items-center justify-center"
           >
-            Alive
+            <BrandLogo
+              size={28}
+              wordmarkClassName="text-xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
+            />
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight">
             {isLogin ? "Welcome back" : "Create your account"}

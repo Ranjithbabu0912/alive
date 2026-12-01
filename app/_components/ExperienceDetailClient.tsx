@@ -9,6 +9,7 @@ import {
   validateTitle,
   type ExperienceRow,
 } from "@/lib/experiences";
+import { BrandLogo } from "@/app/_components/BrandLogo";
 
 type ExperienceDetailClientProps = {
   experience: ExperienceRow;
@@ -200,7 +201,7 @@ export function ExperienceDetailClient({
           >
             &larr; Back to library
           </Link>
-          <span className="text-sm font-semibold tracking-tight">Alive</span>
+          <BrandLogo size={22} />
         </div>
       </header>
 

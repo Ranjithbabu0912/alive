@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -6,6 +7,14 @@ import { createClient } from "@/utils/supabase/server";
 import { formatLimitReachedMessage } from "@/lib/experiences";
 import { getCapacity } from "@/lib/plan-server";
 import { UploadClient } from "@/app/_components/UploadClient";
+
+export const metadata: Metadata = {
+  title: "New AR Experience",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 async function UploadGate() {
   await connection();

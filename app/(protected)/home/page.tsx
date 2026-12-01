@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -13,8 +14,17 @@ import {
   type ExperienceRow,
 } from "@/lib/experiences";
 import { getCapacity } from "@/lib/plan-server";
+import { BrandLogo } from "@/app/_components/BrandLogo";
 import { DeleteExperienceButton } from "@/app/_components/DeleteExperienceButton";
 import { BackgroundScannerPrebuild } from "@/app/_components/BackgroundScannerPrebuild";
+
+export const metadata: Metadata = {
+  title: "Library",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 type ExperienceCardData = ExperienceRow & {
   thumbnailUrl: string | null;
@@ -94,8 +104,11 @@ async function AuthenticatedHome() {
     <div className="flex flex-1 flex-col">
       <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-4">
-          <div className="min-w-0">
-            <p className="text-lg font-semibold tracking-tight">Alive</p>
+          <div className="min-w-0 space-y-0.5">
+            <BrandLogo
+              size={24}
+              wordmarkClassName="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
+            />
             <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
               {user.email}
             </p>
