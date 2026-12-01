@@ -15,11 +15,21 @@ import { DeleteAccountClient } from "@/app/_components/DeleteAccountClient";
 type PurchaseHistoryRow = {
   id: string;
   created_at: string;
+  paid_at: string | null;
   pack_id: string;
   slots_added: number;
   amount_paise: number;
   status: string;
 };
+
+function getRelevantDateIso(row: PurchaseHistoryRow): string {
+  return row.paid_at ?? row.created_at;
+}
+
+function getRelevantTimestamp(row: PurchaseHistoryRow): number {
+  const ts = Date.parse(getRelevantDateIso(row));
+  return Number.isNaN(ts) ? 0 : ts;
+}
 
 function formatPurchaseDate(isoDate: string): string {
   const parsed = new Date(isoDate);
@@ -32,6 +42,19 @@ function formatPurchaseDate(isoDate: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(parsed);
+}
+
+function getStatusLabel(status: string): string {
+  if (status === "failed") {
+    return "Payment failed";
+  }
+  if (status === "paid") {
+    return "Paid";
+  }
+  if (status === "refunded") {
+    return "Refunded";
+  }
+  return status;
 }
 
 function getStatusBadgeClass(status: string): string {
@@ -68,8 +91,11 @@ async function AuthenticatedAccount() {
     listPacks(supabase),
     supabase
       .from("purchases")
-      .select("id, created_at, pack_id, slots_added, amount_paise, status")
+      .select(
+        "id, created_at, paid_at, pack_id, slots_added, amount_paise, status",
+      )
       .eq("user_id", user.id)
+      .in("status", ["paid", "refunded", "failed"])
       .order("created_at", { ascending: false }),
   ]);
 
@@ -88,7 +114,9 @@ async function AuthenticatedAccount() {
       console.error("[account] purchases load error:", purchasesResult.value.error);
       purchasesError = true;
     } else {
-      purchases = (purchasesResult.value.data ?? []) as PurchaseHistoryRow[];
+      purchases = (
+        (purchasesResult.value.data ?? []) as PurchaseHistoryRow[]
+      ).sort((a, b) => getRelevantTimestamp(b) - getRelevantTimestamp(a));
     }
   } else {
     purchasesError = true;
@@ -167,7 +195,7 @@ async function AuthenticatedAccount() {
               Purchase history
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              One-time experience packs added to your account.
+              One-time experience pack activity on your account.
             </p>
           </div>
 
@@ -186,6 +214,10 @@ async function AuthenticatedAccount() {
                   packNameById.get(purchase.pack_id) ?? purchase.pack_id;
                 const slotsUnit =
                   purchase.slots_added === 1 ? "experience" : "experiences";
+                const isFailed = purchase.status === "failed";
+                const displayDate = formatPurchaseDate(
+                  getRelevantDateIso(purchase),
+                );
 
                 return (
                   <li
@@ -194,25 +226,30 @@ async function AuthenticatedAccount() {
                   >
                     <div className="space-y-0.5">
                       <p className="text-sm font-semibold">
-                        {packLabel}{" "}
-                        <span className="font-normal text-zinc-600 dark:text-zinc-400">
-                          (+{purchase.slots_added} {slotsUnit})
-                        </span>
+                        {packLabel}
+                        {!isFailed ? (
+                          <span className="font-normal text-zinc-600 dark:text-zinc-400">
+                            {" "}
+                            (+{purchase.slots_added} {slotsUnit})
+                          </span>
+                        ) : null}
                       </p>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        {formatPurchaseDate(purchase.created_at)}
+                        {displayDate}
                       </p>
                     </div>
                     <div className="flex items-center justify-between gap-3 sm:justify-end">
-                      <span className="text-sm font-medium">
-                        {formatPaiseAsRupees(purchase.amount_paise)}
-                      </span>
+                      {!isFailed ? (
+                        <span className="text-sm font-medium">
+                          {formatPaiseAsRupees(purchase.amount_paise)}
+                        </span>
+                      ) : null}
                       <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${getStatusBadgeClass(
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getStatusBadgeClass(
                           purchase.status,
                         )}`}
                       >
-                        {purchase.status}
+                        {getStatusLabel(purchase.status)}
                       </span>
                     </div>
                   </li>
