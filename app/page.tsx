@@ -30,6 +30,12 @@ export default function LandingPage() {
             >
               Log in
             </Link>
+            <Link
+              href="/pricing"
+              className="pt-1 text-sm font-medium text-zinc-600 underline underline-offset-4 transition hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Pricing
+            </Link>
           </div>
         </div>
       </main>

@@ -365,9 +365,14 @@ export function PricingClient({
                   <h2 className="text-lg font-semibold tracking-tight">
                     {pack.name}
                   </h2>
-                  <span className="text-xl font-semibold tracking-tight">
-                    {formatPaiseAsRupees(pack.price_paise)}
-                  </span>
+                  <div className="flex flex-col items-end text-right">
+                    <span className="text-xl font-semibold tracking-tight">
+                      {formatPaiseAsRupees(pack.price_paise)}
+                    </span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      Prices include all applicable taxes
+                    </span>
+                  </div>
                 </div>
                 <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
                   +{pack.slots} {slotsUnit}

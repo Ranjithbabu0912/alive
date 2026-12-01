@@ -49,7 +49,11 @@ export function ExperienceDetailClient({
 
   const shareId = experience.share_id ?? null;
   const sharePath = shareId ? `/s/${shareId}` : "";
-  const fullShareUrl = sharePath ? (origin ? `${origin}${sharePath}` : sharePath) : "";
+  const fullShareUrl = sharePath
+    ? origin
+      ? `${origin}${sharePath}`
+      : sharePath
+    : "";
 
   useEffect(() => {
     if (!shareId || !origin) return;
@@ -119,7 +123,9 @@ export function ExperienceDetailClient({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setShareError("Could not copy automatically. Please copy the link manually.");
+      setShareError(
+        "Could not copy automatically. Please copy the link manually.",
+      );
     }
   }
 
@@ -200,7 +206,7 @@ export function ExperienceDetailClient({
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight break-words">
+          <h1 className="text-2xl font-semibold tracking-tight wrap-break-words">
             {savedTitle}
           </h1>
           <span
@@ -318,13 +324,15 @@ export function ExperienceDetailClient({
                       : "inline-block h-2.5 w-2.5 rounded-full bg-zinc-400"
                   }
                 />
-                <span>{isTogglingShare ? "Updating..." : isOpen ? "Open" : "Closed"}</span>
+                <span>
+                  {isTogglingShare ? "Updating..." : isOpen ? "Open" : "Closed"}
+                </span>
               </button>
             </div>
 
             <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Open: anyone with the link can scan this image and watch the video.
-              Closed: nobody can.
+              Open: anyone with the link can scan this image and watch the
+              video. Closed: nobody can.
             </p>
 
             {shareError && (
@@ -364,13 +372,16 @@ export function ExperienceDetailClient({
                     className="h-full w-full object-contain"
                   />
                 ) : (
-                  <span className="text-xs text-zinc-400">Generating QR...</span>
+                  <span className="text-xs text-zinc-400">
+                    Generating QR...
+                  </span>
                 )}
               </div>
               <div className="space-y-2 text-center sm:text-left">
                 <p className="text-sm font-medium">QR Code</p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Print or place this QR code next to your image so anyone can scan it.
+                  Print or place this QR code next to your image so anyone can
+                  scan it.
                 </p>
                 {qrDataUrl && (
                   <a
@@ -467,7 +478,8 @@ export function ExperienceDetailClient({
                 Delete &ldquo;{savedTitle}&rdquo;?
               </h2>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                This will delete the image, video, and tracking target permanently.
+                This will delete the image, video, and tracking target
+                permanently.
               </p>
             </div>
 

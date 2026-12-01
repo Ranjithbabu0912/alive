@@ -13,8 +13,10 @@ const PUBLIC_PREFIXES = [
   "/api/share",
   "/api/billing/webhook",
   "/terms",
+  "/refunds",
   "/privacy",
   "/contact",
+  "/pricing",
 ];
 
 function isPublicPath(pathname: string): boolean {

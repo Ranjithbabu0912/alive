@@ -78,7 +78,18 @@ export default function PrivacyPage() {
 
           <section className="space-y-1.5">
             <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              4. Deleting your data
+              4. Payments and purchase records
+            </h2>
+            <p>
+              Payments are processed by Razorpay. We store purchase records
+              (email, pack, amount, date, and payment status) and never see or
+              store your card details.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              5. Deleting your data
             </h2>
             <p>
               You can delete individual experiences from your library at any
@@ -90,13 +101,14 @@ export default function PrivacyPage() {
               >
                 account deletion page
               </Link>{" "}
-              when signed in.
+              when signed in. Purchase records may be kept for legal and
+              accounting reasons even after account deletion.
             </p>
           </section>
 
           <section className="space-y-1.5">
             <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              5. Contact
+              6. Contact
             </h2>
             <p>
               For privacy questions or requests, email{" "}

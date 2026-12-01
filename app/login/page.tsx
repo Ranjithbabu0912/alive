@@ -5,7 +5,7 @@ import { createClient } from "@/utils/supabase/server";
 import { AuthForm } from "@/app/_components/AuthForm";
 
 type LoginPageProps = {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 };
 
 async function LoginGate({ searchParams }: LoginPageProps) {
@@ -25,7 +25,13 @@ async function LoginGate({ searchParams }: LoginPageProps) {
       ? "That confirmation link is invalid or expired. Please try logging in or signing up again."
       : undefined;
 
-  return <AuthForm mode="login" initialError={initialError} />;
+  return (
+    <AuthForm
+      mode="login"
+      initialError={initialError}
+      nextPath={typeof params.next === "string" ? params.next : undefined}
+    />
+  );
 }
 
 export default function LoginPage({ searchParams }: LoginPageProps) {

@@ -83,6 +83,7 @@ export async function loginAction(
 ): Promise<AuthActionState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const rawNext = String(formData.get("next") ?? "").trim();
 
   if (!email || !password) {
     return { error: "Please enter both your email and password." };
@@ -95,7 +96,14 @@ export async function loginAction(
     return { error: mapAuthError(error) };
   }
 
-  redirect("/home");
+  const redirectTo =
+    rawNext.startsWith("/") &&
+    !rawNext.startsWith("//") &&
+    !rawNext.includes("\\")
+      ? rawNext
+      : "/home";
+
+  redirect(redirectTo);
 }
 
 export async function signupAction(

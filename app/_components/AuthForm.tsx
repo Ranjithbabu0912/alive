@@ -12,11 +12,12 @@ import { SiteFooter } from "@/app/_components/SiteFooter";
 type AuthFormProps = {
   mode: "login" | "signup";
   initialError?: string;
+  nextPath?: string;
 };
 
 const INITIAL_STATE: AuthActionState = {};
 
-export function AuthForm({ mode, initialError }: AuthFormProps) {
+export function AuthForm({ mode, initialError, nextPath }: AuthFormProps) {
   const isLogin = mode === "login";
   const action = isLogin ? loginAction : signupAction;
   const [state, formAction, isPending] = useActionState(action, INITIAL_STATE);
@@ -61,6 +62,9 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
             </div>
           ) : (
             <form action={formAction} className="space-y-4">
+              {isLogin && nextPath ? (
+                <input type="hidden" name="next" value={nextPath} />
+              ) : null}
               {errorMessage && (
                 <div
                   role="alert"

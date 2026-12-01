@@ -76,25 +76,56 @@ export default function TermsPage() {
 
           <section className="space-y-1.5">
             <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              4. Experience capacity, one-time packs, and refunds
+              4. One-time purchases and experience capacity
             </h2>
             <p>
-              Alive includes a free base experience allowance. Optional
-              experience pack purchases are one-time and add permanent capacity
-              (slots stack and do not expire) for as long as the service is
-              available and your account remains in good standing. Upload
+              Alive includes a free base experience allowance. One-time pack
+              purchases add permanent experience capacity, valid while the
+              service is available and your account is in good standing. Upload
               capacity is enforced on the server, and deleting an existing
               experience frees a slot.
-            </p>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              Refund policy: [REFUND POLICY PLACEHOLDER: specify refund
-              eligibility, request window, and contact procedure].
             </p>
           </section>
 
           <section className="space-y-1.5">
             <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              5. Open and Closed share links
+              5. Refunds
+            </h2>
+            <p>
+              Purchases are governed by our{" "}
+              <Link
+                href="/refunds"
+                className="font-medium text-zinc-950 underline underline-offset-4 dark:text-zinc-100"
+              >
+                Refund Policy
+              </Link>
+              .
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              6. Price changes
+            </h2>
+            <p>
+              We may change prices for future purchases at any time. Price
+              changes never affect past purchases.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              7. Discontinuation of service
+            </h2>
+            <p>
+              If we discontinue Alive, we will give at least 30 days&apos;
+              notice by email before discontinuing the service.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+              8. Open and Closed share links
             </h2>
             <p>
               New experiences start Closed. As the owner, you control whether a
@@ -106,7 +137,7 @@ export default function TermsPage() {
 
           <section className="space-y-1.5">
             <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              6. Disclaimer
+              9. Disclaimer
             </h2>
             <p>
               Alive is provided &ldquo;as is&rdquo; and &ldquo;as
@@ -118,7 +149,7 @@ export default function TermsPage() {
 
           <section className="space-y-1.5">
             <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              7. Contact
+              10. Contact
             </h2>
             <p>
               Questions about these terms can be sent to{" "}
