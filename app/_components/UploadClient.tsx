@@ -142,7 +142,12 @@ function uploadBlobToSignedUrl(
   });
 }
 
-export function UploadClient() {
+type UploadClientProps = {
+  used: number;
+  maxExperiences: number;
+};
+
+export function UploadClient({ used, maxExperiences }: UploadClientProps) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [imageInfo, setImageInfo] = useState<ImageInfo | null>(null);
@@ -151,6 +156,7 @@ export function UploadClient() {
   const [imageError, setImageError] = useState<string | null>(null);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [limitReachedError, setLimitReachedError] = useState(false);
 
   const [stage, setStage] = useState<Stage>("idle");
   const [compileProgress, setCompileProgress] = useState(0);
@@ -211,6 +217,7 @@ export function UploadClient() {
     setImageError(null);
     setVideoError(null);
     setSubmitError(null);
+    setLimitReachedError(false);
     resetPendingState();
     setStage("idle");
   }
@@ -218,6 +225,7 @@ export function UploadClient() {
   async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     setImageError(null);
     setSubmitError(null);
+    setLimitReachedError(false);
     if (stage === "error") setStage("idle");
 
     const file = e.target.files?.[0];
@@ -273,6 +281,7 @@ export function UploadClient() {
   async function handleVideoChange(e: React.ChangeEvent<HTMLInputElement>) {
     setVideoError(null);
     setSubmitError(null);
+    setLimitReachedError(false);
     if (stage === "error") setStage("idle");
 
     const file = e.target.files?.[0];
@@ -351,6 +360,7 @@ export function UploadClient() {
     }
 
     setSubmitError(null);
+    setLimitReachedError(false);
 
     try {
       let session = pendingSession;
@@ -384,7 +394,11 @@ export function UploadClient() {
 
         if (!createRes.ok || !createData.id || !createData.uploads) {
           if (createData.code === "UPLOAD_LIMIT_REACHED") {
-            throw new Error("You've used your 5 free uploads.");
+            setLimitReachedError(true);
+            throw new Error(
+              createData.error ??
+                "You've reached your plan's experience limit. Upgrade your plan or delete an existing experience.",
+            );
           }
           throw new Error(
             createData.error ?? "Could not start upload. Please try again.",
@@ -504,11 +518,13 @@ export function UploadClient() {
       resetPendingState();
       setStage("idle");
       setSubmitError(null);
+    setLimitReachedError(false);
       return;
     }
 
     setIsDeletingPending(true);
     setSubmitError(null);
+    setLimitReachedError(false);
     try {
       const res = await fetch(`/api/experiences/${pendingSession.id}`, {
         method: "DELETE",
@@ -551,13 +567,18 @@ export function UploadClient() {
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-5 py-6">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            New AR experience
-          </h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Choose a printed image target and an MP4 video to play on top of it.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              New AR experience
+            </h1>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Choose a printed image target and an MP4 video to play on top of it.
+            </p>
+          </div>
+          <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+            {used} of {maxExperiences} used
+          </span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -745,6 +766,16 @@ export function UploadClient() {
               className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
             >
               <p>{submitError}</p>
+              {limitReachedError && (
+                <div>
+                  <Link
+                    href="/pricing"
+                    className="inline-flex h-9 items-center justify-center rounded-lg bg-zinc-950 px-3.5 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  >
+                    Upgrade
+                  </Link>
+                </div>
+              )}
               {pendingSession && (
                 <div className="flex flex-wrap gap-3">
                   <button

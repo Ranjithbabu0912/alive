@@ -66,9 +66,15 @@ function loadMindARCompilerClass(): Promise<new () => MindARCompilerInstance> {
   return loadPromise;
 }
 
-function loadHtmlImage(url: string): Promise<HTMLImageElement> {
+function loadHtmlImage(
+  url: string,
+  crossOrigin?: string,
+): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    if (crossOrigin) {
+      img.crossOrigin = crossOrigin;
+    }
     img.onload = () => resolve(img);
     img.onerror = () =>
       reject(new Error("Could not decode the selected image."));
@@ -76,29 +82,47 @@ function loadHtmlImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+async function compileImagesToMindBlob(
+  images: HTMLImageElement[],
+  onProgress?: (percent: number) => void,
+): Promise<Blob> {
+  const CompilerClass = await loadMindARCompilerClass();
+  const compiler = new CompilerClass();
+
+  onProgress?.(0);
+  await compiler.compileImageTargets(images, (progress: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(progress)));
+    onProgress?.(clamped);
+  });
+
+  const exported = compiler.exportData();
+  const copiedBytes = new Uint8Array(exported);
+  onProgress?.(100);
+
+  return new Blob([copiedBytes], { type: "application/octet-stream" });
+}
+
 export async function compileImageToMindBlob(
   imageFile: File,
   onProgress: (percent: number) => void,
 ): Promise<Blob> {
-  const CompilerClass = await loadMindARCompilerClass();
   const objectUrl = URL.createObjectURL(imageFile);
 
   try {
     const img = await loadHtmlImage(objectUrl);
-    const compiler = new CompilerClass();
-
-    onProgress(0);
-    await compiler.compileImageTargets([img], (progress: number) => {
-      const clamped = Math.max(0, Math.min(100, Math.round(progress)));
-      onProgress(clamped);
-    });
-
-    const exported = compiler.exportData();
-    const copiedBytes = new Uint8Array(exported);
-    onProgress(100);
-
-    return new Blob([copiedBytes], { type: "application/octet-stream" });
+    return await compileImagesToMindBlob([img], onProgress);
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+export async function compileImageUrlsToMindBlob(
+  imageUrls: string[],
+  onProgress?: (percent: number) => void,
+): Promise<Blob> {
+  const images: HTMLImageElement[] = [];
+  for (const url of imageUrls) {
+    images.push(await loadHtmlImage(url, "anonymous"));
+  }
+  return await compileImagesToMindBlob(images, onProgress);
 }

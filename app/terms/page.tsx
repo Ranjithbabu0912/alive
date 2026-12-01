@@ -76,11 +76,12 @@ export default function TermsPage() {
 
           <section className="space-y-1.5">
             <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              4. Free upload limit
+              4. Plans and upload limits
             </h2>
             <p>
-              Each account includes up to 5 free uploads, enforced on the
-              server. Deleting an existing upload frees a slot.
+              Alive offers a free plan with limited experiences; paid plans give
+              more. Upload limits are enforced on the server, and deleting an
+              existing upload frees a slot.
             </p>
           </section>
 

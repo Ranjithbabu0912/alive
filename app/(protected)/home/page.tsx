@@ -6,13 +6,15 @@ import { createClient } from "@/utils/supabase/server";
 import { createServiceClient } from "@/utils/supabase/service";
 import { logoutAction } from "@/app/auth/actions";
 import {
-  MAX_FREE_UPLOADS,
+  formatLimitReachedMessage,
   SIGNED_READ_TTL_SECONDS,
   STORAGE_BUCKETS,
   verifyRowOwnership,
   type ExperienceRow,
 } from "@/lib/experiences";
+import { getPlanSummaryForUser } from "@/lib/plan-server";
 import { DeleteExperienceButton } from "@/app/_components/DeleteExperienceButton";
+import { BackgroundScannerPrebuild } from "@/app/_components/BackgroundScannerPrebuild";
 
 type ExperienceCardData = ExperienceRow & {
   thumbnailUrl: string | null;
@@ -78,9 +80,16 @@ async function AuthenticatedHome() {
         verifyRowOwnership(row as unknown as Record<string, unknown>, user.id),
       )
     : [];
-  const cards = await loadExperiencesWithThumbnails(experiences);
+  const [cards, plan] = await Promise.all([
+    loadExperiencesWithThumbnails(experiences),
+    getPlanSummaryForUser(supabase, user.id).catch(() => null),
+  ]);
+
+  const planError = plan === null;
   const usedCount = cards.length;
-  const limitReached = usedCount >= MAX_FREE_UPLOADS;
+  const maxExperiences = plan?.maxExperiences ?? null;
+  const limitReached =
+    maxExperiences !== null ? usedCount >= maxExperiences : false;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -114,21 +123,32 @@ async function AuthenticatedHome() {
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-6">
         <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
           <div className="space-y-0.5">
-            <p className="text-sm font-semibold">
-              {usedCount} of {MAX_FREE_UPLOADS} used
-            </p>
-            {limitReached ? (
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                You&apos;ve used your 5 free uploads
-              </p>
+            {planError || maxExperiences === null ? (
+              <>
+                <p className="text-sm font-semibold">Plan unavailable</p>
+                <p className="text-xs font-medium text-red-700 dark:text-red-300">
+                  Could not load your plan details. Please refresh the page.
+                </p>
+              </>
             ) : (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Upload an image target and MP4 video to create an AR experience.
-              </p>
+              <>
+                <p className="text-sm font-semibold">
+                  {usedCount} of {maxExperiences} used
+                </p>
+                {limitReached ? (
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                    {formatLimitReachedMessage(maxExperiences)}
+                  </p>
+                ) : (
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Upload an image target and MP4 video to create an AR experience.
+                  </p>
+                )}
+              </>
             )}
           </div>
 
-          {limitReached ? (
+          {planError || maxExperiences === null ? (
             <button
               type="button"
               disabled
@@ -136,6 +156,22 @@ async function AuthenticatedHome() {
             >
               Add
             </button>
+          ) : limitReached ? (
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                href="/pricing"
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+              >
+                Upgrade
+              </Link>
+              <button
+                type="button"
+                disabled
+                className="inline-flex h-10 cursor-not-allowed items-center justify-center rounded-xl bg-zinc-200 px-4 text-sm font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500"
+              >
+                Add
+              </button>
+            </div>
           ) : (
             <Link
               href="/upload"
@@ -245,6 +281,7 @@ async function AuthenticatedHome() {
           </ul>
         )}
       </main>
+      <BackgroundScannerPrebuild />
     </div>
   );
 }

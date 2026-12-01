@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { logoutAction } from "@/app/auth/actions";
+import { getPlanSummaryForUser, type UserPlanSummary } from "@/lib/plan-server";
 import { DeleteAccountClient } from "@/app/_components/DeleteAccountClient";
 
 async function AuthenticatedAccount() {
@@ -15,6 +16,13 @@ async function AuthenticatedAccount() {
 
   if (!user) {
     redirect("/login");
+  }
+
+  let plan: UserPlanSummary | null = null;
+  try {
+    plan = await getPlanSummaryForUser(supabase, user.id);
+  } catch {
+    plan = null;
   }
 
   return (
@@ -35,7 +43,7 @@ async function AuthenticatedAccount() {
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Manage your Alive session and account data.
+            Manage your Alive session, plan, and account data.
           </p>
         </div>
 
@@ -54,6 +62,32 @@ async function AuthenticatedAccount() {
               Log out
             </button>
           </form>
+        </section>
+
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="space-y-1">
+            <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Current plan
+            </p>
+            {plan ? (
+              <>
+                <p className="text-base font-semibold">{plan.planName}</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  {plan.used} of {plan.maxExperiences} used
+                </p>
+              </>
+            ) : (
+              <p className="text-xs font-medium text-red-700 dark:text-red-300">
+                Could not load your plan details right now.
+              </p>
+            )}
+          </div>
+          <Link
+            href="/pricing"
+            className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+          >
+            View plans
+          </Link>
         </section>
 
         <DeleteAccountClient userEmail={user.email ?? ""} />

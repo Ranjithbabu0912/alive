@@ -6,7 +6,7 @@ AR: MindAR 1.2.5 + A-Frame 1.5.0 (pinned; never upgrade without asking).
 Product rules:
 
 - Login required. No creator/viewer roles; all are users.
-- 5 free uploads per user, enforced on the SERVER only.
+- Upload limits come from the user's plan (public.plans.max_experiences via public.profiles.plan), enforced by the database trigger. Free plan = 1. Plans are changed ONLY by the server (service role) from verified payment webhooks, never by the client.
 - Always-visible camera button (bottom corner) on logged-in screens; scans only the user's own images.
 - Share links: owner-only Open/Closed toggle; new links start Closed.
 - Closed link shows: "This link is closed. Ask the creator to open it."

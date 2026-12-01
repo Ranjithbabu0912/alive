@@ -1,4 +1,3 @@
-export const MAX_FREE_UPLOADS = 5;
 export const MIN_TITLE_LENGTH = 1;
 export const MAX_TITLE_LENGTH = 80;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -6,6 +5,11 @@ export const MIN_IMAGE_SHORT_SIDE = 800;
 export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
 export const MAX_VIDEO_DURATION_SECONDS = 60;
 export const SIGNED_READ_TTL_SECONDS = 60 * 10;
+
+export function formatLimitReachedMessage(maxExperiences: number): string {
+  const unit = maxExperiences === 1 ? "experience" : "experiences";
+  return `You've used your ${maxExperiences} ${unit}`;
+}
 
 export const STORAGE_BUCKETS = {
   images: "images",

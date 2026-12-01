@@ -104,7 +104,8 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           code: "UPLOAD_LIMIT_REACHED",
-          error: "You've used your 5 free uploads.",
+          error:
+            "You've reached your plan's experience limit. Upgrade your plan or delete an existing experience.",
         },
         { status: 403 },
       );
