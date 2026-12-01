@@ -1,127 +1,190 @@
 import { type SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
 
-export type PlanRecord = {
-  id: string;
-  name: string;
-  max_experiences: number;
-  sort_order: number;
-};
+export const MAX_TOTAL_EXPERIENCES = 500;
 
-export type UserPlanSummary = {
-  planId: string;
-  planName: string;
-  maxExperiences: number;
+export type UserCapacity = {
+  freeBase: number;
+  purchasedSlots: number;
+  capacity: number;
   used: number;
 };
 
-const DEFAULT_FREE_PLAN: PlanRecord = {
-  id: "free",
-  name: "Free",
-  max_experiences: 1,
-  sort_order: 0,
+export type PackRecord = {
+  id: string;
+  name: string;
+  slots: number;
+  price_paise: number;
+  sort_order: number;
 };
 
-export async function getPlanSummaryForUser(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<UserPlanSummary> {
-  const { data: profileRow, error: profileError } = await supabase
-    .from("profiles")
-    .select("plan")
-    .eq("id", userId)
-    .maybeSingle();
+export type PackQuote = {
+  packId: string;
+  slotsAdded: number;
+  amountPaise: number;
+  currency: "INR";
+  newCapacity: number;
+};
 
-  if (profileError) {
-    console.error("Failed to read user profile plan:", profileError);
-    throw new Error("Could not load your plan details.");
+export class QuoteValidationError extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.name = "QuoteValidationError";
+    this.status = status;
   }
-
-  const hasProfilePlan = Boolean(
-    profileRow && typeof profileRow.plan === "string" && profileRow.plan.trim(),
-  );
-  const targetPlanId = hasProfilePlan
-    ? (profileRow!.plan as string)
-    : DEFAULT_FREE_PLAN.id;
-
-  const { data: planRow, error: planError } = await supabase
-    .from("plans")
-    .select("id, name, max_experiences")
-    .eq("id", targetPlanId)
-    .maybeSingle();
-
-  if (planError) {
-    console.error("Failed to read plan details:", planError);
-    throw new Error("Could not load your plan details.");
-  }
-
-  if (!planRow && hasProfilePlan) {
-    console.error("Assigned plan not found in plans table:", targetPlanId);
-    throw new Error("Could not load your plan details.");
-  }
-
-  const { count, error: countError } = await supabase
-    .from("experiences")
-    .select("id", { count: "exact", head: true });
-
-  if (countError) {
-    console.error("Failed to count user experiences:", countError);
-    throw new Error("Could not load your plan details.");
-  }
-
-  const resolvedPlan = planRow as Pick<
-    PlanRecord,
-    "id" | "name" | "max_experiences"
-  > | null;
-
-  return {
-    planId: resolvedPlan?.id ?? DEFAULT_FREE_PLAN.id,
-    planName: resolvedPlan?.name ?? DEFAULT_FREE_PLAN.name,
-    maxExperiences:
-      typeof resolvedPlan?.max_experiences === "number"
-        ? resolvedPlan.max_experiences
-        : DEFAULT_FREE_PLAN.max_experiences,
-    used: count ?? 0,
-  };
 }
 
-export async function getLoggedInUserPlan(): Promise<{
-  userId: string;
-  email: string | null;
-  supabase: SupabaseClient;
-  plan: UserPlanSummary;
-} | null> {
+async function resolveAuthenticatedSupabase(
+  userId: string,
+  existingSupabase?: SupabaseClient,
+): Promise<SupabaseClient> {
+  if (existingSupabase) {
+    return existingSupabase;
+  }
   const supabase = await createClient();
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser();
+  if (error || !user || user.id !== userId) {
+    throw new Error("Unauthorized");
+  }
+  return supabase;
+}
 
-  if (error || !user) {
-    return null;
+export async function getCapacity(
+  userId: string,
+  existingSupabase?: SupabaseClient,
+): Promise<UserCapacity> {
+  const supabase = await resolveAuthenticatedSupabase(userId, existingSupabase);
+
+  const [freePlanRes, profileRes, countRes] = await Promise.all([
+    supabase
+      .from("plans")
+      .select("max_experiences")
+      .eq("id", "free")
+      .maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("purchased_slots")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase
+      .from("experiences")
+      .select("id", { count: "exact", head: true }),
+  ]);
+
+  if (freePlanRes.error || !freePlanRes.data) {
+    console.error("Failed to read free base capacity:", freePlanRes.error);
+    throw new Error("Could not load capacity.");
   }
 
-  const plan = await getPlanSummaryForUser(supabase, user.id);
+  if (profileRes.error) {
+    console.error("Failed to read user profile slots:", profileRes.error);
+    throw new Error("Could not load capacity.");
+  }
+
+  if (countRes.error) {
+    console.error("Failed to count user experiences:", countRes.error);
+    throw new Error("Could not load capacity.");
+  }
+
+  const freeBase = Number(freePlanRes.data.max_experiences);
+  if (!Number.isFinite(freeBase) || freeBase < 0) {
+    console.error("Invalid free base max_experiences:", freePlanRes.data);
+    throw new Error("Could not load capacity.");
+  }
+
+  const rawPurchased = profileRes.data?.purchased_slots;
+  const purchasedSlots =
+    typeof rawPurchased === "number" &&
+    Number.isFinite(rawPurchased) &&
+    rawPurchased >= 0
+      ? rawPurchased
+      : 0;
+
+  const used = countRes.count ?? 0;
+
   return {
-    userId: user.id,
-    email: user.email ?? null,
-    supabase,
-    plan,
+    freeBase,
+    purchasedSlots,
+    capacity: freeBase + purchasedSlots,
+    used,
   };
 }
 
-export async function listPlans(
+export async function listPacks(
   supabase: SupabaseClient,
-): Promise<PlanRecord[]> {
+): Promise<PackRecord[]> {
   const { data, error } = await supabase
-    .from("plans")
-    .select("id, name, max_experiences, sort_order")
+    .from("packs")
+    .select("id, name, slots, price_paise, sort_order")
     .order("sort_order", { ascending: true });
 
   if (error || !data) {
-    console.error("Failed to list plans:", error);
-    throw new Error("Could not load plans.");
+    console.error("Failed to list packs:", error);
+    throw new Error("Could not load packs.");
   }
 
-  return data as PlanRecord[];
+  return data as PackRecord[];
+}
+
+export async function computePackQuote(
+  packId: string,
+  userId: string,
+  existingSupabase?: SupabaseClient,
+): Promise<PackQuote> {
+  const trimmedPackId = typeof packId === "string" ? packId.trim() : "";
+  if (!trimmedPackId) {
+    throw new QuoteValidationError("Invalid pack.", 400);
+  }
+
+  const supabase = await resolveAuthenticatedSupabase(userId, existingSupabase);
+
+  const { data: pack, error: packError } = await supabase
+    .from("packs")
+    .select("id, name, slots, price_paise")
+    .eq("id", trimmedPackId)
+    .maybeSingle();
+
+  if (packError) {
+    console.error("Failed to read pack:", packError);
+    throw new Error("Could not load pack.");
+  }
+
+  if (!pack) {
+    throw new QuoteValidationError("Unknown pack.", 400);
+  }
+
+  const slotsAdded = Number(pack.slots);
+  const amountPaise = Number(pack.price_paise);
+
+  if (
+    !Number.isInteger(slotsAdded) ||
+    slotsAdded <= 0 ||
+    !Number.isInteger(amountPaise) ||
+    amountPaise <= 0
+  ) {
+    console.error("Invalid pack configuration in database:", pack);
+    throw new Error("Invalid pack configuration.");
+  }
+
+  const { capacity } = await getCapacity(userId, supabase);
+  const newCapacity = capacity + slotsAdded;
+
+  if (newCapacity > MAX_TOTAL_EXPERIENCES) {
+    throw new QuoteValidationError(
+      `This purchase would exceed the maximum of ${MAX_TOTAL_EXPERIENCES} experiences.`,
+      400,
+    );
+  }
+
+  return {
+    packId: pack.id,
+    slotsAdded,
+    amountPaise,
+    currency: "INR",
+    newCapacity,
+  };
 }

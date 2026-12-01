@@ -105,7 +105,7 @@ export async function POST(request: Request) {
         {
           code: "UPLOAD_LIMIT_REACHED",
           error:
-            "You've reached your plan's experience limit. Upgrade your plan or delete an existing experience.",
+            "You've reached your experience capacity. Buy more experiences or delete an existing one.",
         },
         { status: 403 },
       );

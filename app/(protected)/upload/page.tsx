@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { formatLimitReachedMessage } from "@/lib/experiences";
-import { getPlanSummaryForUser } from "@/lib/plan-server";
+import { getCapacity } from "@/lib/plan-server";
 import { UploadClient } from "@/app/_components/UploadClient";
 
 async function UploadGate() {
@@ -18,14 +18,16 @@ async function UploadGate() {
     redirect("/login");
   }
 
-  let plan;
+  let cap;
   try {
-    plan = await getPlanSummaryForUser(supabase, user.id);
+    cap = await getCapacity(user.id, supabase);
   } catch {
     return (
       <main className="flex flex-1 flex-col items-center justify-center px-5 py-12">
         <div className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <h1 className="text-lg font-semibold">Could not load your plan</h1>
+          <h1 className="text-lg font-semibold">
+            Could not load your capacity
+          </h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Please try again or go back to your library.
           </p>
@@ -40,25 +42,25 @@ async function UploadGate() {
     );
   }
 
-  if (plan.used >= plan.maxExperiences) {
+  if (cap.used >= cap.capacity) {
     return (
       <main className="flex flex-1 flex-col items-center justify-center px-5 py-12">
         <div className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
           <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {plan.used} of {plan.maxExperiences} used
+            {cap.used} of {cap.capacity} used
           </p>
           <h1 className="text-lg font-semibold">
-            {formatLimitReachedMessage(plan.maxExperiences)}
+            {formatLimitReachedMessage(cap.capacity)}
           </h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Upgrade your plan or delete an existing experience to add another.
+            Buy more experiences or delete an existing one to upload another.
           </p>
           <div className="flex flex-col gap-2.5">
             <Link
               href="/pricing"
               className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
-              Upgrade
+              Buy more experiences
             </Link>
             <Link
               href="/home"
@@ -72,9 +74,7 @@ async function UploadGate() {
     );
   }
 
-  return (
-    <UploadClient used={plan.used} maxExperiences={plan.maxExperiences} />
-  );
+  return <UploadClient used={cap.used} capacity={cap.capacity} />;
 }
 
 export default function UploadPage() {

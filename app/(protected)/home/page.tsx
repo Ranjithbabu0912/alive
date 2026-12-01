@@ -12,7 +12,7 @@ import {
   verifyRowOwnership,
   type ExperienceRow,
 } from "@/lib/experiences";
-import { getPlanSummaryForUser } from "@/lib/plan-server";
+import { getCapacity } from "@/lib/plan-server";
 import { DeleteExperienceButton } from "@/app/_components/DeleteExperienceButton";
 import { BackgroundScannerPrebuild } from "@/app/_components/BackgroundScannerPrebuild";
 
@@ -80,16 +80,15 @@ async function AuthenticatedHome() {
         verifyRowOwnership(row as unknown as Record<string, unknown>, user.id),
       )
     : [];
-  const [cards, plan] = await Promise.all([
+  const [cards, capacityInfo] = await Promise.all([
     loadExperiencesWithThumbnails(experiences),
-    getPlanSummaryForUser(supabase, user.id).catch(() => null),
+    getCapacity(user.id, supabase).catch(() => null),
   ]);
 
-  const planError = plan === null;
+  const capacityError = capacityInfo === null;
   const usedCount = cards.length;
-  const maxExperiences = plan?.maxExperiences ?? null;
-  const limitReached =
-    maxExperiences !== null ? usedCount >= maxExperiences : false;
+  const capacity = capacityInfo?.capacity ?? null;
+  const limitReached = capacity !== null ? usedCount >= capacity : false;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -123,21 +122,21 @@ async function AuthenticatedHome() {
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-6">
         <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
           <div className="space-y-0.5">
-            {planError || maxExperiences === null ? (
+            {capacityError || capacity === null ? (
               <>
-                <p className="text-sm font-semibold">Plan unavailable</p>
+                <p className="text-sm font-semibold">Capacity unavailable</p>
                 <p className="text-xs font-medium text-red-700 dark:text-red-300">
-                  Could not load your plan details. Please refresh the page.
+                  Could not load your capacity details. Please refresh the page.
                 </p>
               </>
             ) : (
               <>
                 <p className="text-sm font-semibold">
-                  {usedCount} of {maxExperiences} used
+                  {usedCount} of {capacity} used
                 </p>
                 {limitReached ? (
                   <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                    {formatLimitReachedMessage(maxExperiences)}
+                    {formatLimitReachedMessage(capacity)}
                   </p>
                 ) : (
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -148,7 +147,7 @@ async function AuthenticatedHome() {
             )}
           </div>
 
-          {planError || maxExperiences === null ? (
+          {capacityError || capacity === null ? (
             <button
               type="button"
               disabled
@@ -162,7 +161,7 @@ async function AuthenticatedHome() {
                 href="/pricing"
                 className="inline-flex h-10 items-center justify-center rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
-                Upgrade
+                Buy more experiences
               </Link>
               <button
                 type="button"

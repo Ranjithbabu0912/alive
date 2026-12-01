@@ -6,9 +6,19 @@ export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
 export const MAX_VIDEO_DURATION_SECONDS = 60;
 export const SIGNED_READ_TTL_SECONDS = 60 * 10;
 
-export function formatLimitReachedMessage(maxExperiences: number): string {
-  const unit = maxExperiences === 1 ? "experience" : "experiences";
-  return `You've used your ${maxExperiences} ${unit}`;
+export function formatLimitReachedMessage(capacity: number): string {
+  const unit = capacity === 1 ? "experience" : "experiences";
+  return `You've used your ${capacity} ${unit}`;
+}
+
+export function formatPaiseAsRupees(paise: number): string {
+  const rupees = paise / 100;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: paise % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(rupees);
 }
 
 export const STORAGE_BUCKETS = {

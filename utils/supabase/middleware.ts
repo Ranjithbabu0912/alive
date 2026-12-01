@@ -11,6 +11,7 @@ const PUBLIC_PREFIXES = [
   "/s",
   "/share",
   "/api/share",
+  "/api/billing/webhook",
   "/terms",
   "/privacy",
   "/contact",
@@ -43,6 +44,10 @@ function redirectWithCookies(url: URL, sourceResponse: NextResponse) {
 }
 
 export async function updateSession(request: NextRequest) {
+  if (request.nextUrl.pathname === "/api/billing/webhook") {
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   });

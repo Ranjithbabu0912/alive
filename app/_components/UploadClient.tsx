@@ -144,10 +144,10 @@ function uploadBlobToSignedUrl(
 
 type UploadClientProps = {
   used: number;
-  maxExperiences: number;
+  capacity: number;
 };
 
-export function UploadClient({ used, maxExperiences }: UploadClientProps) {
+export function UploadClient({ used, capacity }: UploadClientProps) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [imageInfo, setImageInfo] = useState<ImageInfo | null>(null);
@@ -397,7 +397,7 @@ export function UploadClient({ used, maxExperiences }: UploadClientProps) {
             setLimitReachedError(true);
             throw new Error(
               createData.error ??
-                "You've reached your plan's experience limit. Upgrade your plan or delete an existing experience.",
+                "You've reached your experience capacity. Buy more experiences or delete an existing one.",
             );
           }
           throw new Error(
@@ -577,7 +577,7 @@ export function UploadClient({ used, maxExperiences }: UploadClientProps) {
             </p>
           </div>
           <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-            {used} of {maxExperiences} used
+            {used} of {capacity} used
           </span>
         </div>
 
@@ -772,7 +772,7 @@ export function UploadClient({ used, maxExperiences }: UploadClientProps) {
                     href="/pricing"
                     className="inline-flex h-9 items-center justify-center rounded-lg bg-zinc-950 px-3.5 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                   >
-                    Upgrade
+                    Buy more experiences
                   </Link>
                 </div>
               )}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/experience-server";
-import { getPlanSummaryForUser } from "@/lib/plan-server";
+import { getCapacity } from "@/lib/plan-server";
 
 export async function GET() {
   const auth = await requireApiUser();
@@ -9,12 +9,12 @@ export async function GET() {
   }
 
   try {
-    const plan = await getPlanSummaryForUser(auth.supabase, auth.user.id);
-    return NextResponse.json(plan);
+    const capacity = await getCapacity(auth.user.id, auth.supabase);
+    return NextResponse.json(capacity);
   } catch (err) {
     console.error("GET /api/me/plan failed:", err);
     return NextResponse.json(
-      { error: "Could not load your plan details." },
+      { error: "Could not load your capacity details." },
       { status: 500 },
     );
   }

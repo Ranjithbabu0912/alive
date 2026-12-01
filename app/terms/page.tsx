@@ -76,12 +76,19 @@ export default function TermsPage() {
 
           <section className="space-y-1.5">
             <h2 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              4. Plans and upload limits
+              4. Experience capacity, one-time packs, and refunds
             </h2>
             <p>
-              Alive offers a free plan with limited experiences; paid plans give
-              more. Upload limits are enforced on the server, and deleting an
-              existing upload frees a slot.
+              Alive includes a free base experience allowance. Optional
+              experience pack purchases are one-time and add permanent capacity
+              (slots stack and do not expire) for as long as the service is
+              available and your account remains in good standing. Upload
+              capacity is enforced on the server, and deleting an existing
+              experience frees a slot.
+            </p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Refund policy: [REFUND POLICY PLACEHOLDER: specify refund
+              eligibility, request window, and contact procedure].
             </p>
           </section>
 
